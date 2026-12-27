@@ -28,8 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.ColorInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -304,6 +304,7 @@ class PlayerActivity : ComponentActivity() {
                 buildUponParameters()
                     .setPreferredAudioLanguage("es")
                     .setPreferredTextLanguage("es")
+                    .setExceedAudioConstraintsIfNecessary(true)
                     .setExceedVideoConstraintsIfNecessary(true)
                     .setExceedRendererCapabilitiesIfNecessary(false)
             )
@@ -314,8 +315,13 @@ class PlayerActivity : ComponentActivity() {
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
 
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
+
         val okHttpDataSourceFactory = OkHttpDataSource.Factory(app.driveApi.streamingClient)
-            .setUserAgent("CineDriveTV/1.0 (AndroidTV; 4K)")
+            .setUserAgent("CineDriveTV/1.1 (AndroidTV; 4K)")
 
         val mediaSourceFactory = DefaultMediaSourceFactory(this)
             .setDataSourceFactory(okHttpDataSourceFactory)
@@ -324,6 +330,8 @@ class PlayerActivity : ComponentActivity() {
             .setTrackSelector(selector)
             .setLoadControl(loadControl)
             .setMediaSourceFactory(mediaSourceFactory)
+            .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
             .build()
 
         exo.addListener(object : Player.Listener {

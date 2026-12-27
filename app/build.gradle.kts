@@ -14,8 +14,8 @@ android {
         applicationId = "com.cinedrive.tv"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -78,11 +78,13 @@ dependencies {
     implementation("androidx.tv:tv-material:1.0.0")
 
     // Media3 ExoPlayer (4K UHD / HDR10 / Dolby Vision / HEVC / AV1 / MKV)
-    val media3Version = "1.5.1"
+    val media3Version = "1.5.0"
     implementation("androidx.media3:media3-exoplayer:$media3Version")
     implementation("androidx.media3:media3-datasource-okhttp:$media3Version")
     implementation("androidx.media3:media3-ui:$media3Version")
     implementation("androidx.media3:media3-common:$media3Version")
+    // Prebuilt FFmpeg Audio Decoder for MKV (AC-3, E-AC-3, DTS, DTS-HD, TrueHD, FLAC, Vorbis, Opus)
+    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1")
 
     // Room local library cache
     val roomVersion = "2.6.1"
