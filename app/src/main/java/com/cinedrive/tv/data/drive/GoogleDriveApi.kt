@@ -73,7 +73,7 @@ class GoogleDriveApi(
         private const val DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files"
         private const val DRIVE_DRIVES_URL = "https://www.googleapis.com/drive/v3/drives"
         private const val FILE_FIELDS =
-            "nextPageToken,files(id,name,mimeType,size,parents,thumbnailLink,modifiedTime,videoMediaMetadata)"
+            "nextPageToken,files(id,name,mimeType,size,parents,thumbnailLink,modifiedTime,videoMediaMetadata,shortcutDetails(targetId,targetMimeType))"
 
         fun getStreamUrl(fileId: String): String =
             "$DRIVE_FILES_URL/$fileId?alt=media&supportsAllDrives=true&acknowledgeAbuse=true"
@@ -126,14 +126,26 @@ class GoogleDriveApi(
         folderId: String = "root",
         foldersOnly: Boolean = false
     ): List<DriveFileDto> = withContext(Dispatchers.IO) {
-        val query = buildString {
-            append("'$folderId' in parents and trashed = false")
-            if (foldersOnly) {
-                append(" and mimeType = 'application/vnd.google-apps.folder'")
+        val query = if (folderId == "sharedWithMe") {
+            buildString {
+                append("sharedWithMe = true and trashed = false")
+                if (foldersOnly) {
+                    append(" and mimeType = 'application/vnd.google-apps.folder'")
+                }
+            }
+        } else {
+            buildString {
+                append("'$folderId' in parents and trashed = false")
+                if (foldersOnly) {
+                    append(" and (mimeType = 'application/vnd.google-apps.folder' or mimeType = 'application/vnd.google-apps.shortcut')")
+                }
             }
         }
-        queryFiles(query, orderBy = "folder,name")
+        val items = queryFiles(query, orderBy = "folder,name")
+        if (foldersOnly) items.filter { it.isFolder } else items
     }
+
+    suspend fun listSharedWithMe(): List<DriveFileDto> = listFolderContents("sharedWithMe")
 
     suspend fun listSubfolders(parentId: String = "root"): List<DriveFileDto> =
         listFolderContents(parentId, foldersOnly = true)
@@ -156,7 +168,11 @@ class GoogleDriveApi(
             onProgress(parentFolderName, collected.size)
 
             val children = runCatching {
-                queryFiles("'$currentId' in parents and trashed = false", orderBy = "folder,name")
+                if (currentId == "sharedWithMe") {
+                    listSharedWithMe()
+                } else {
+                    queryFiles("'$currentId' in parents and trashed = false", orderBy = "folder,name")
+                }
             }.getOrDefault(emptyList())
 
             val subtitlesInFolder = children.filter { it.isSubtitleFile }
@@ -177,7 +193,7 @@ class GoogleDriveApi(
 
             for (folder in subFolders) {
                 val nextPath = if (currentPath.isBlank()) folder.name else "$currentPath/${folder.name}"
-                queue.addLast(folder.id to nextPath)
+                queue.addLast(folder.effectiveId to nextPath)
             }
         }
 
@@ -187,31 +203,69 @@ class GoogleDriveApi(
     suspend fun scanAllAccessibleVideos(
         onProgress: (folderName: String, videosFound: Int) -> Unit = { _, _ -> }
     ): List<ScannedDriveVideo> = withContext(Dispatchers.IO) {
-        onProgress("Buscando videos en Google Drive...", 0)
+        val collected = LinkedHashMap<String, ScannedDriveVideo>()
+
+        // 1. Scan all directly accessible videos (My Drive + Shared Drives + already-indexed shared files)
+        // Uses valid Google Drive API v3 query terms (name contains '.mkv' instead of invalid fileExtension)
+        onProgress("Buscando videos en Mi unidad y compartidos...", 0)
         val allVideos = queryFiles(
-            query = "trashed = false and (mimeType contains 'video/' or fileExtension = 'mkv' or fileExtension = 'mp4' or fileExtension = 'mov' or fileExtension = 'm4v' or fileExtension = 'avi' or fileExtension = 'ts')",
+            query = "trashed = false and (mimeType contains 'video/' or name contains '.mkv' or name contains '.mp4' or name contains '.mov' or name contains '.m4v' or name contains '.avi' or name contains '.ts' or name contains '.webm')",
             orderBy = "modifiedTime desc"
         ).filter { it.isVideoFile }
 
         onProgress("Buscando subtítulos externos...", allVideos.size)
         val allSubtitles = runCatching {
             queryFiles(
-                query = "trashed = false and (fileExtension = 'srt' or fileExtension = 'vtt' or fileExtension = 'ass' or fileExtension = 'ssa')"
+                query = "trashed = false and (name contains '.srt' or name contains '.vtt' or name contains '.ass' or name contains '.ssa')"
             )
-        }.getOrDefault(emptyList())
+        }.getOrDefault(emptyList()).filter { it.isSubtitleFile }
 
         val subsByParent = allSubtitles.groupBy { it.parents.firstOrNull().orEmpty() }
 
-        allVideos.map { video ->
+        for (video in allVideos) {
             val parentId = video.parents.firstOrNull().orEmpty()
             val folderSubs = subsByParent[parentId].orEmpty()
-            ScannedDriveVideo(
-                file = video,
+            val resolvedFile = if (video.isShortcut) video.copy(id = video.effectiveId, mimeType = video.effectiveMimeType) else video
+            collected[resolvedFile.id] = ScannedDriveVideo(
+                file = resolvedFile,
                 folderPath = "Google Drive",
                 parentFolderName = "Google Drive",
-                externalSubtitles = matchSubtitlesForVideo(video, folderSubs)
+                externalSubtitles = matchSubtitlesForVideo(resolvedFile, folderSubs)
             )
         }
+
+        // 2. Explicitly walk "Compartidos conmigo" (sharedWithMe = true) folders recursively
+        // so shared 4K movie/series folders appear immediately WITHOUT copying files to My Drive,
+        // and preserve full folder hierarchy (e.g. Series/Season 01/) for accurate TMDB series grouping!
+        onProgress("Escaneando carpetas en Compartidos conmigo...", collected.size)
+        val sharedRootItems = runCatching { listSharedWithMe() }.getOrDefault(emptyList())
+        for (item in sharedRootItems) {
+            if (item.isFolder) {
+                val nested = scanFolderRecursively(
+                    rootFolderId = item.effectiveId,
+                    rootFolderName = "Compartidos/${item.name}",
+                    onProgress = { sub, count ->
+                        onProgress("Compartido: $sub (${collected.size + count} videos)", collected.size + count)
+                    }
+                )
+                for (v in nested) {
+                    val resolvedFile = if (v.file.isShortcut) v.file.copy(id = v.file.effectiveId, mimeType = v.file.effectiveMimeType) else v.file
+                    collected[resolvedFile.id] = v.copy(file = resolvedFile)
+                }
+            } else if (item.isVideoFile) {
+                val resolvedFile = if (item.isShortcut) item.copy(id = item.effectiveId, mimeType = item.effectiveMimeType) else item
+                if (resolvedFile.id !in collected) {
+                    collected[resolvedFile.id] = ScannedDriveVideo(
+                        file = resolvedFile,
+                        folderPath = "Compartidos conmigo",
+                        parentFolderName = "Compartidos conmigo",
+                        externalSubtitles = emptyList()
+                    )
+                }
+            }
+        }
+
+        collected.values.toList()
     }
 
     suspend fun findExternalSubtitlesInFolder(

@@ -183,30 +183,38 @@ fun DriveBrowserScreen(
             }
         }
 
-        // Quick Drive Root Switcher (My Drive + Shared Drives)
-        if (sharedDrives.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                item {
-                    val isRootActive = stack.first().id == "root"
-                    TvActionButton(
-                        text = "Mi unidad",
-                        icon = Icons.Default.Cloud,
-                        selected = isRootActive,
-                        primary = isRootActive,
-                        onClick = { stack = listOf(FolderCrumb("root", "Mi unidad")) }
-                    )
-                }
-                items(sharedDrives, key = { it.id }) { sd ->
-                    val isActive = stack.first().id == sd.id
-                    TvActionButton(
-                        text = sd.name,
-                        icon = Icons.Default.Cloud,
-                        selected = isActive,
-                        primary = isActive,
-                        onClick = { stack = listOf(FolderCrumb(sd.id, sd.name, isSharedDrive = true)) }
-                    )
-                }
+        // Quick Drive Root Switcher (My Drive + Compartidos conmigo + Shared Drives)
+        Spacer(Modifier.height(14.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                val isRootActive = stack.first().id == "root"
+                TvActionButton(
+                    text = "Mi unidad",
+                    icon = Icons.Default.Cloud,
+                    selected = isRootActive,
+                    primary = isRootActive,
+                    onClick = { stack = listOf(FolderCrumb("root", "Mi unidad")) }
+                )
+            }
+            item {
+                val isSharedActive = stack.first().id == "sharedWithMe"
+                TvActionButton(
+                    text = "Compartidos conmigo",
+                    icon = Icons.Default.Cloud,
+                    selected = isSharedActive,
+                    primary = isSharedActive,
+                    onClick = { stack = listOf(FolderCrumb("sharedWithMe", "Compartidos conmigo")) }
+                )
+            }
+            items(sharedDrives, key = { it.id }) { sd ->
+                val isActive = stack.first().id == sd.id
+                TvActionButton(
+                    text = sd.name,
+                    icon = Icons.Default.Cloud,
+                    selected = isActive,
+                    primary = isActive,
+                    onClick = { stack = listOf(FolderCrumb(sd.id, sd.name, isSharedDrive = true)) }
+                )
             }
         }
 
@@ -249,14 +257,20 @@ fun DriveBrowserScreen(
                     items(itemsInFolder, key = { it.id }) { entry ->
                         DriveEntryRow(
                             file = entry,
-                            isIndexedFolder = entry.isFolder && entry.id in selectedFolderIds,
+                            isIndexedFolder = entry.isFolder && entry.effectiveId in selectedFolderIds,
                             onClick = {
                                 if (entry.isFolder) {
-                                    stack = stack + FolderCrumb(entry.id, entry.name)
+                                    stack = stack + FolderCrumb(entry.effectiveId, entry.name)
                                 } else {
                                     scope.launch {
-                                        val subs = driveApi.findExternalSubtitlesInFolder(currentFolder.id, entry)
-                                        onPlayDirectFile(entry, subs)
+                                        val resolvedEntry = if (entry.isShortcut) entry.copy(id = entry.effectiveId, mimeType = entry.effectiveMimeType) else entry
+                                        val parentToSearch = if (currentFolder.id == "sharedWithMe") {
+                                            resolvedEntry.parents.firstOrNull().orEmpty()
+                                        } else {
+                                            currentFolder.id
+                                        }
+                                        val subs = driveApi.findExternalSubtitlesInFolder(parentToSearch, resolvedEntry)
+                                        onPlayDirectFile(resolvedEntry, subs)
                                     }
                                 }
                             }

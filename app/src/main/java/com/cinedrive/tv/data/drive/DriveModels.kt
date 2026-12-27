@@ -10,6 +10,12 @@ data class DriveFileListResponse(
 )
 
 @Serializable
+data class ShortcutDetailsDto(
+    val targetId: String? = null,
+    val targetMimeType: String? = null
+)
+
+@Serializable
 data class DriveFileDto(
     val id: String,
     val name: String,
@@ -18,10 +24,20 @@ data class DriveFileDto(
     val parents: List<String> = emptyList(),
     val thumbnailLink: String? = null,
     val modifiedTime: String? = null,
-    val videoMediaMetadata: VideoMediaMetadataDto? = null
+    val videoMediaMetadata: VideoMediaMetadataDto? = null,
+    val shortcutDetails: ShortcutDetailsDto? = null
 ) {
+    val isShortcut: Boolean
+        get() = mimeType == "application/vnd.google-apps.shortcut"
+
+    val effectiveId: String
+        get() = if (isShortcut) shortcutDetails?.targetId?.takeIf { it.isNotBlank() } ?: id else id
+
+    val effectiveMimeType: String
+        get() = if (isShortcut) shortcutDetails?.targetMimeType?.takeIf { it.isNotBlank() } ?: mimeType else mimeType
+
     val isFolder: Boolean
-        get() = mimeType == "application/vnd.google-apps.folder"
+        get() = effectiveMimeType == "application/vnd.google-apps.folder"
 
     val sizeBytes: Long
         get() = size?.toLongOrNull() ?: 0L
@@ -29,7 +45,7 @@ data class DriveFileDto(
     val isVideoFile: Boolean
         get() {
             if (isFolder) return false
-            if (mimeType.startsWith("video/")) return true
+            if (effectiveMimeType.startsWith("video/")) return true
             val ext = name.substringAfterLast('.', "").lowercase()
             return ext in VIDEO_EXTENSIONS
         }
