@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de Privacidad · CineDrive TV</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0B0D12;
+      color: #F8FAFC;
+      line-height: 1.7;
+    }
+    .container { max-width: 800px; margin: 0 auto; padding: 44px 24px; }
+    h1 { color: #E5A00D; font-size: 32px; margin: 0 0 8px; }
+    .date { color: #64748B; font-size: 13px; margin-bottom: 28px; }
+    h2 { color: #FFFFFF; font-size: 19px; margin-top: 28px; }
+    p, li { color: #CBD5E1; font-size: 15px; }
+    .box {
+      background: #141824;
+      border: 1px solid #252D40;
+      border-radius: 14px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    a { color: #E5A00D; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Política de Privacidad de CineDrive TV</h1>
+    <p class="date">Última actualización: Diciembre 2026</p>
+
+    <div class="box">
+      <strong>Resumen:</strong> CineDrive TV funciona completamente de forma local en tu dispositivo Android TV o Android. No recopilamos, almacenamos ni compartimos tus datos personales ni tus archivos de Google Drive en servidores externos.
+    </div>
+
+    <h2>1. Datos a los que accede la aplicación</h2>
+    <p>
+      Cuando el usuario autoriza voluntariamente su cuenta de Google mediante OAuth 2.0, CineDrive TV solicita únicamente el permiso de solo lectura <code>https://www.googleapis.com/auth/drive.readonly</code> para:
+    </p>
+    <ul>
+      <li>Listar carpetas, archivos de video y archivos de subtítulos en el Google Drive del usuario.</li>
+      <li>Reproducir los archivos de video seleccionados mediante streaming directo hacia el dispositivo del usuario.</li>
+      <li>Mostrar el correo electrónico de la cuenta conectada dentro de la pantalla de Ajustes local.</li>
+    </ul>
+
+    <h2>2. Almacenamiento local</h2>
+    <p>
+      Los tokens de acceso/actualización de OAuth, el catálogo indexado y el progreso de reproducción se guardan únicamente en el almacenamiento privado del dispositivo del usuario (DataStore y SQLite/Room). CineDrive TV no opera ningún servidor remoto ni envía credenciales o listas de archivos a terceros.
+    </p>
+
+    <h2>3. Servicios opcionales de metadatos (TMDB)</h2>
+    <p>
+      Si el usuario configura de forma opcional su propia clave API de The Movie Database (TMDB), la aplicación envía únicamente el título limpio del video a TMDB para descargar carátulas y sinopsis. No se envían datos de la cuenta de Google ni identificadores personales.
+    </p>
+
+    <h2>4. Uso de las APIs de Google (Limited Use)</h2>
+    <p>
+      El uso y la transferencia de la información recibida de las APIs de Google por parte de CineDrive TV cumple con la
+      <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de Datos de Usuario de los Servicios de API de Google</a>, incluidos los requisitos de Uso Limitado (Limited Use).
+    </p>
+
+    <h2>5. Revocación y eliminación de datos</h2>
+    <p>
+      El usuario puede desconectar su cuenta en cualquier momento desde <strong>Ajustes → Desconectar Drive</strong> dentro de la aplicación (lo que borra los tokens y la base de datos local), o revocar el acceso directamente desde
+      <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.
+    </p>
+
+    <h2>6. Contacto</h2>
+    <p>
+      Para consultas sobre privacidad o soporte del proyecto, puedes comunicarte a través del repositorio en
+      <a href="https://github.com/Theicedk/cinedrive-tv">github.com/Theicedk/cinedrive-tv</a> o al correo <strong>mirkoxd.314@gmail.com</strong>.
+    </p>
+
+    <p style="margin-top:32px;"><a href="./">← Volver a la página principal</a></p>
+  </div>
+</body>
+</html>

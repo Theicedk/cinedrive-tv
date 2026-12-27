@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CineDrive TV · Reproductor 4K HDR para Google Drive en Android TV</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0B0D12;
+      color: #F8FAFC;
+      line-height: 1.6;
+    }
+    .container { max-width: 860px; margin: 0 auto; padding: 48px 24px; }
+    .badge {
+      display: inline-block;
+      background: #E5A00D;
+      color: #0B0D12;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    h1 { font-size: 40px; margin: 14px 0 10px; letter-spacing: -0.5px; }
+    .lead { font-size: 18px; color: #94A3B8; margin-bottom: 32px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+    .card {
+      background: #141824;
+      border: 1px solid #252D40;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h3 { margin: 0 0 8px; color: #E5A00D; font-size: 17px; }
+    .card p { margin: 0; color: #CBD5E1; font-size: 14px; }
+    .links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 24px; }
+    a.btn {
+      display: inline-block;
+      padding: 12px 20px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    a.primary { background: #E5A00D; color: #0B0D12; }
+    a.secondary { background: #1D2333; color: #F8FAFC; border: 1px solid #303A52; }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid #1E2638;
+      color: #64748B;
+      font-size: 13px;
+    }
+    footer a { color: #E5A00D; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="badge">Android TV · 4K UHD · HDR</span>
+    <h1>CineDrive TV</h1>
+    <p class="lead">
+      Aplicación nativa para Android TV y Android que permite explorar y reproducir tus propios videos y películas 4K directamente desde tu almacenamiento personal de Google Drive.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Direct Play 4K HDR</h3>
+        <p>Reproducción directa con Media3 ExoPlayer, decodificación por hardware HEVC/AV1/HDR10/Dolby Vision y soporte de pistas de audio y subtítulos externos.</p>
+      </div>
+      <div class="card">
+        <h3>Catálogo organizado</h3>
+        <p>Organiza películas y series automáticamente con carátulas y sinopsis locales, sección Continuar viendo y explorador de carpetas de Drive.</p>
+      </div>
+      <div class="card">
+        <h3>100% Local y Privado</h3>
+        <p>La conexión se realiza directamente entre tu televisor y la API de Google Drive en modo de solo lectura. No existen servidores intermediarios.</p>
+      </div>
+    </div>
+
+    <div class="links">
+      <a class="btn primary" href="https://github.com/Theicedk/cinedrive-tv">Ver repositorio en GitHub</a>
+      <a class="btn secondary" href="./privacy.html">Política de Privacidad</a>
+    </div>
+
+    <footer>
+      CineDrive TV · Proyecto personal de código abierto ·
+      <a href="./privacy.html">Política de Privacidad</a>
+    </footer>
+  </div>
+</body>
+</html>
