@@ -286,7 +286,7 @@ private fun DriveEntryRow(
         Icon(
             imageVector = if (file.isFolder) Icons.Default.Folder else Icons.Default.PlayArrow,
             contentDescription = null,
-            tint = if (file.isFolder) CineColors.PlexGold else Color(0xFF38BDF8),
+            tint = if (file.isFolder) CineColors.Terracotta else CineColors.SuccessGreen,
             modifier = Modifier.size(28.dp)
         )
 

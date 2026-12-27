@@ -219,30 +219,30 @@ class PairingHttpServer(
           <title>CineDrive TV · Configuración</title>
           <style>
             * { box-sizing: border-box; }
-            body { margin:0; padding:20px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#0B0D12; color:#F3F4F6; }
+            body { margin:0; padding:20px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#121B15; color:#E2EAE4; }
             .wrap { max-width:680px; margin:0 auto; }
             .header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
-            h1 { margin:0; font-size:26px; color:#E5A00D; letter-spacing:-0.5px; }
-            h2 { margin:0 0 12px; font-size:18px; color:#FFF; }
-            .card { background:#141824; border:1px solid #252D40; border-radius:14px; padding:18px; margin-bottom:16px; }
-            label { display:block; font-size:13px; color:#A3B1CC; margin:10px 0 5px; }
-            input[type=text], input[type=password] { width:100%; padding:12px; border-radius:10px; border:1px solid #303A52; background:#0C0F17; color:#FFF; font-size:15px; }
-            input:focus { outline:none; border-color:#E5A00D; }
+            h1 { margin:0; font-size:26px; color:#D4653B; letter-spacing:-0.5px; }
+            h2 { margin:0 0 12px; font-size:18px; color:#E2EAE4; }
+            .card { background:#1B2B21; border:1px solid #456247; border-radius:14px; padding:18px; margin-bottom:16px; }
+            label { display:block; font-size:13px; color:#A3B8AA; margin:10px 0 5px; }
+            input[type=text], input[type=password] { width:100%; padding:12px; border-radius:10px; border:1px solid #456247; background:#131E18; color:#E2EAE4; font-size:15px; }
+            input:focus { outline:none; border-color:#D4653B; }
             .btn { display:inline-block; margin-top:12px; padding:12px 18px; border-radius:10px; border:none; font-size:15px; font-weight:600; cursor:pointer; text-decoration:none; text-align:center; }
-            .btn.primary { background:#E5A00D; color:#0B0D12; }
-            .btn.secondary { background:#252D40; color:#FFF; }
+            .btn.primary { background:#D4653B; color:#121B15; }
+            .btn.secondary { background:#273E30; color:#E2EAE4; border:1px solid #456247; }
             .badge { display:inline-block; padding:4px 10px; border-radius:99px; font-size:12px; font-weight:600; }
-            .badge.ok { background:#143B28; color:#4ADE80; }
-            .badge.warn { background:#3D2614; color:#FBBF24; }
-            .badge.muted { background:#222838; color:#9CA3AF; }
+            .badge.ok { background:#1B3826; color:#5CB874; border:1px solid #456247; }
+            .badge.warn { background:#3B241A; color:#E67A50; }
+            .badge.muted { background:#1F3126; color:#A3B8AA; }
             .alert { padding:12px 14px; border-radius:10px; margin-bottom:14px; font-size:14px; }
-            .alert.ok { background:#143B28; border:1px solid #22C55E; color:#BBF7D0; }
-            .alert.err { background:#3F161D; border:1px solid #EF4444; color:#FECACA; }
-            .hint { font-size:13px; color:#94A3B8; line-height:1.5; }
-            .callout { background:#1C2233; border:1px solid #E5A00D; border-radius:12px; padding:14px; margin-top:14px; }
+            .alert.ok { background:#1B3826; border:1px solid #5CB874; color:#D1F5DC; }
+            .alert.err { background:#3D1E1E; border:1px solid #E05A5A; color:#FECACA; }
+            .hint { font-size:13px; color:#A3B8AA; line-height:1.5; }
+            .callout { background:#131E18; border:1px solid #D4653B; border-radius:12px; padding:14px; margin-top:14px; }
             details { margin-top:14px; }
-            summary { cursor:pointer; color:#E5A00D; font-size:14px; font-weight:600; }
-            code { background:#0B0D12; padding:2px 6px; border-radius:5px; font-size:12px; color:#FDE68A; }
+            summary { cursor:pointer; color:#D4653B; font-size:14px; font-weight:600; }
+            code { background:#121B15; padding:2px 6px; border-radius:5px; font-size:12px; color:#E67A50; }
           </style>
         </head>
         <body>

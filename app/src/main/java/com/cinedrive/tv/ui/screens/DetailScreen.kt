@@ -7,6 +7,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,10 +22,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Star
@@ -53,11 +59,13 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.cinedrive.tv.data.db.MediaItemEntity
 import com.cinedrive.tv.player.formatDurationMs
+import com.cinedrive.tv.ui.components.DriveStatusBadge
 import com.cinedrive.tv.ui.components.QualityBadgePill
 import com.cinedrive.tv.ui.components.TvActionButton
 import com.cinedrive.tv.ui.theme.CineColors
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MovieDetailScreen(
     movie: MediaItemEntity,
@@ -66,9 +74,10 @@ fun MovieDetailScreen(
     onBack: () -> Unit
 ) {
     val playFocus = remember { FocusRequester() }
+    var selectedInfoTab by remember { mutableIntStateOf(0) } // 0 = Sinopsis, 1 = Detalles del Archivo
     LaunchedEffect(Unit) { runCatching { playFocus.requestFocus() } }
 
-    Box(modifier = Modifier.fillMaxSize().background(CineColors.BgObsidian)) {
+    Box(modifier = Modifier.fillMaxSize().background(CineColors.BgForest)) {
         // Fullscreen Backdrop
         val backdrop = movie.bestBackdropUrl
         if (backdrop.isNotBlank()) {
@@ -80,144 +89,225 @@ fun MovieDetailScreen(
             )
         }
 
-        // Cinema scrims
+        // Deep forest natural gradient scrim
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0.0f to CineColors.BgObsidian.copy(alpha = 0.96f),
-                        0.6f to CineColors.BgObsidian.copy(alpha = 0.80f),
-                        1.0f to CineColors.BgObsidian.copy(alpha = 0.45f)
+                        0.0f to CineColors.BgForest.copy(alpha = 0.97f),
+                        0.62f to CineColors.BgForest.copy(alpha = 0.85f),
+                        1.0f to CineColors.BgForest.copy(alpha = 0.55f)
                     )
                 )
         )
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(44.dp),
-            horizontalArrangement = Arrangement.spacedBy(36.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 36.dp, vertical = 24.dp)
         ) {
-            // Left Poster
-            Box(
-                modifier = Modifier
-                    .width(230.dp)
-                    .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(CineColors.SurfaceCard)
-                    .border(1.5.dp, CineColors.PlexGold.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+            // Top bar: Back + Google Drive location badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                if (movie.bestPosterUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = movie.bestPosterUrl,
-                        contentDescription = movie.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                TvActionButton(
+                    text = "Volver",
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    onClick = onBack
+                )
+                DriveStatusBadge(
+                    isConnected = true,
+                    label = "▲ Google Drive · ${movie.folderPath.ifBlank { "Mi unidad" }}"
+                )
             }
 
-            // Right Info
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Spacer(Modifier.height(22.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(32.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                // Left Poster with subtle terracotta play overlay
+                Box(
+                    modifier = Modifier
+                        .width(210.dp)
+                        .aspectRatio(2f / 3f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(CineColors.SurfaceCard)
+                        .border(1.5.dp, CineColors.MutedMoss, RoundedCornerShape(16.dp))
                 ) {
-                    movie.technicalBadges.forEach { QualityBadgePill(it) }
-                    if (movie.rating > 0.1) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = CineColors.PlexGold, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = String.format(Locale.US, "%.1f", movie.rating),
-                                color = Color.White,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                Text(
-                    text = movie.title,
-                    color = Color.White,
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    lineHeight = 40.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                val meta = buildList {
-                    movie.year?.let { add(it.toString()) }
-                    if (movie.runtimeMinutes > 0) add("${movie.runtimeMinutes} min")
-                    if (movie.genres.isNotBlank()) add(movie.genres)
-                    val sz = movie.formattedFileSize()
-                    if (sz.isNotBlank()) add(sz)
-                    val subsCount = movie.parsedExternalSubtitles().size
-                    if (subsCount > 0) add("$subsCount sub externos")
-                }.joinToString("  ·  ")
-
-                if (meta.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(text = meta, color = CineColors.TextSecondary, fontSize = 14.sp)
-                }
-
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = movie.overview.ifBlank { "Archivo en Google Drive: ${movie.fileName}" },
-                    color = Color.White.copy(alpha = 0.88f),
-                    fontSize = 15.sp,
-                    lineHeight = 23.sp,
-                    maxLines = 5,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "Archivo: ${movie.fileName}",
-                    color = CineColors.TextMuted,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(Modifier.height(26.dp))
-
-                val hasResume = movie.playbackPositionMs > 15_000L && !movie.watched
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    TvActionButton(
-                        text = if (hasResume) "Continuar (${formatDurationMs(movie.playbackPositionMs)})" else "Reproducir ahora",
-                        icon = Icons.Default.PlayArrow,
-                        primary = true,
-                        modifier = Modifier.focusRequester(playFocus),
-                        onClick = { onPlay(false) }
-                    )
-                    if (hasResume) {
-                        TvActionButton(
-                            text = "Desde el inicio",
-                            icon = Icons.Default.Replay,
-                            onClick = { onPlay(true) }
+                    if (movie.bestPosterUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = movie.bestPosterUrl,
+                            contentDescription = movie.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
-                    TvActionButton(
-                        text = if (movie.watched) "Visto" else "Marcar visto",
-                        icon = Icons.Default.Check,
-                        selected = movie.watched,
-                        onClick = onToggleWatched
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(CineColors.BgForest.copy(alpha = 0.72f))
+                            .border(2.dp, CineColors.Terracotta, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = CineColors.TextPrimary,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+
+                // Right Info
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = movie.title,
+                        color = CineColors.TextPrimary,
+                        fontSize = 34.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        lineHeight = 38.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    TvActionButton(
-                        text = "Volver",
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        onClick = onBack
-                    )
+
+                    val meta = buildList {
+                        movie.year?.let { add(it.toString()) }
+                        if (movie.runtimeMinutes > 0) add("${movie.runtimeMinutes} min")
+                        if (movie.genres.isNotBlank()) add(movie.genres)
+                        if (movie.rating > 0.1) add("★ ${String.format(Locale.US, "%.1f", movie.rating)}")
+                    }.joinToString("  •  ")
+
+                    if (meta.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(text = meta, color = CineColors.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    // Google Drive file metadata pills row in dark forest-slate
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        movie.technicalBadges.forEach { QualityBadgePill(it) }
+                        val sz = movie.formattedFileSize()
+                        val ext = movie.fileName.substringAfterLast('.', "").uppercase()
+                        if (sz.isNotBlank()) {
+                            DriveMetaPill(if (ext.isNotBlank()) "$sz · $ext" else sz)
+                        }
+                        val subsCount = movie.parsedExternalSubtitles().size
+                        if (subsCount > 0) {
+                            DriveMetaPill("Subtítulos Drive: $subsCount")
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+
+                    // Segmented Tabs: Sinopsis | Detalles del Archivo
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TvActionButton(
+                            text = "Sinopsis",
+                            selected = selectedInfoTab == 0,
+                            onClick = { selectedInfoTab = 0 }
+                        )
+                        TvActionButton(
+                            text = "Detalles del Archivo",
+                            selected = selectedInfoTab == 1,
+                            onClick = { selectedInfoTab = 1 }
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    if (selectedInfoTab == 0) {
+                        Text(
+                            text = movie.overview.ifBlank { "Archivo disponible en tu Google Drive: ${movie.fileName}" },
+                            color = CineColors.TextPrimary.copy(alpha = 0.9f),
+                            fontSize = 15.sp,
+                            lineHeight = 23.sp,
+                            maxLines = 5,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(CineColors.SurfaceDark.copy(alpha = 0.9f))
+                                .border(1.dp, CineColors.MutedMoss.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text("Archivo: ${movie.fileName}", color = CineColors.TextPrimary, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text("Carpeta Drive: ${movie.folderPath.ifBlank { "Mi unidad" }}", color = CineColors.TextSecondary, fontSize = 13.sp)
+                            val specs = listOfNotNull(
+                                movie.formattedFileSize().takeIf { it.isNotBlank() }?.let { "Tamaño: $it" },
+                                if (movie.videoWidth > 0 && movie.videoHeight > 0) "Resolución: ${movie.videoWidth}x${movie.videoHeight}" else null,
+                                movie.codecLabel.takeIf { it.isNotBlank() }?.let { "Códec: $it" },
+                                movie.audioLabel.takeIf { it.isNotBlank() }?.let { "Audio: $it" }
+                            ).joinToString("  ·  ")
+                            if (specs.isNotBlank()) {
+                                Text(specs, color = CineColors.TextSecondary, fontSize = 13.sp)
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(22.dp))
+
+                    val hasResume = movie.playbackPositionMs > 15_000L && !movie.watched
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        TvActionButton(
+                            text = if (hasResume) "Continuar (${formatDurationMs(movie.playbackPositionMs)})" else "Reproducir desde Drive",
+                            icon = Icons.Default.PlayArrow,
+                            primary = true,
+                            modifier = Modifier.focusRequester(playFocus),
+                            onClick = { onPlay(false) }
+                        )
+                        if (hasResume) {
+                            TvActionButton(
+                                text = "Desde el inicio",
+                                icon = Icons.Default.Replay,
+                                onClick = { onPlay(true) }
+                            )
+                        }
+                        TvActionButton(
+                            text = if (movie.watched) "Visto" else "Marcar visto",
+                            icon = Icons.Default.Check,
+                            selected = movie.watched,
+                            onClick = onToggleWatched
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DriveMetaPill(text: String) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(CineColors.SurfaceDark)
+            .border(1.dp, CineColors.MutedMoss.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(Icons.Default.Folder, contentDescription = null, tint = CineColors.TextSecondary, modifier = Modifier.size(13.dp))
+        Text(text = text, color = CineColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }
 

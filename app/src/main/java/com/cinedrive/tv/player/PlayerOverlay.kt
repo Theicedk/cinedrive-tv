@@ -97,7 +97,11 @@ enum class ActivePlayerModal {
     NONE, AUDIO, SUBTITLES, SPEED
 }
 
-private val AccentGold = Color(0xFFE5A00D)
+private val AccentGold = Color(0xFFD4653B)
+private val PlayerForestDark = Color(0xFF131E18)
+private val PlayerPineSurface = Color(0xFF1B2B21)
+private val PlayerMossBorder = Color(0xFF456247)
+private val PlayerOffWhite = Color(0xFFE2EAE4)
 
 @Composable
 fun PlayerOverlay(
@@ -176,8 +180,8 @@ fun PlayerOverlay(
                     modifier = Modifier
                         .width(560.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF161C28))
-                        .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(16.dp))
+                        .background(PlayerPineSurface)
+                        .border(1.dp, Color(0xFFE05A5A), RoundedCornerShape(16.dp))
                         .padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -217,9 +221,9 @@ fun PlayerOverlay(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(28.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black.copy(alpha = 0.78f))
-                    .border(1.dp, AccentGold.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(PlayerForestDark.copy(alpha = 0.88f))
+                    .border(1.dp, PlayerMossBorder, RoundedCornerShape(14.dp))
                     .padding(16.dp)
             ) {
                 Text(
@@ -283,21 +287,51 @@ fun PlayerOverlay(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        if (badges.isNotEmpty()) {
+                        if (badges.isNotEmpty() || stats.resolution.isNotBlank()) {
                             Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Live Google Drive stream pill
+                                val streamPill = buildList {
+                                    add("▲ Drive Stream")
+                                    if (stats.resolution.isNotBlank()) add(stats.resolution)
+                                    if (stats.audioCodec.isNotBlank()) add(stats.audioCodec)
+                                }.joinToString(" • ")
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(PlayerPineSurface.copy(alpha = 0.92f))
+                                        .border(1.dp, PlayerMossBorder, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = streamPill,
+                                        color = PlayerOffWhite,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                                 badges.forEach { badge ->
-                                    val isHighlight = badge.contains("4K") || badge.contains("Dolby") || badge.contains("HDR")
+                                    val isHighlight = badge.contains("4K")
+                                    val isHdr = badge.contains("Dolby") || badge.contains("HDR")
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(6.dp))
-                                            .background(if (isHighlight) AccentGold else Color.White.copy(alpha = 0.16f))
-                                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                                            .background(
+                                                when {
+                                                    isHighlight -> AccentGold
+                                                    isHdr -> PlayerMossBorder
+                                                    else -> PlayerPineSurface.copy(alpha = 0.85f)
+                                                }
+                                            )
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
                                     ) {
                                         Text(
                                             text = badge,
-                                            color = if (isHighlight) Color.Black else Color.White,
-                                            fontSize = 12.sp,
+                                            color = if (isHighlight) PlayerForestDark else PlayerOffWhite,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -408,8 +442,8 @@ fun PlayerOverlay(
                     modifier = Modifier
                         .width(420.dp)
                         .fillMaxSize()
-                        .background(Color(0xFF121622))
-                        .border(1.dp, Color(0xFF283146))
+                        .background(PlayerForestDark)
+                        .border(1.dp, PlayerMossBorder)
                         .padding(28.dp)
                 ) {
                     val modalTitle = when (activeModal) {
@@ -772,19 +806,23 @@ private fun PlayerIconButton(
     var focused by remember { mutableStateOf(false) }
     val bg = when {
         focused -> AccentGold
-        isPrimary -> Color.White.copy(alpha = 0.22f)
-        else -> Color.White.copy(alpha = 0.12f)
+        isPrimary -> PlayerPineSurface.copy(alpha = 0.92f)
+        else -> PlayerForestDark.copy(alpha = 0.82f)
     }
-    val tint = if (focused) Color.Black else Color.White
+    val tint = if (focused) PlayerForestDark else PlayerOffWhite
 
     Box(
         modifier = modifier
-            .size(if (isPrimary) 54.dp else 46.dp)
+            .size(if (isPrimary) 56.dp else 46.dp)
             .clip(CircleShape)
             .background(bg)
             .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) Color.White else Color.White.copy(alpha = 0.2f),
+                width = if (focused) 2.5.dp else if (isPrimary) 2.dp else 1.dp,
+                color = when {
+                    focused -> PlayerOffWhite
+                    isPrimary -> AccentGold.copy(alpha = 0.85f)
+                    else -> PlayerMossBorder.copy(alpha = 0.75f)
+                },
                 shape = CircleShape
             )
             .onFocusChanged { focused = it.isFocused }
@@ -812,10 +850,10 @@ private fun PlayerPillButton(
     var focused by remember { mutableStateOf(false) }
     val bg = when {
         focused -> AccentGold
-        highlighted -> AccentGold.copy(alpha = 0.25f)
-        else -> Color.White.copy(alpha = 0.12f)
+        highlighted -> AccentGold.copy(alpha = 0.28f)
+        else -> PlayerPineSurface.copy(alpha = 0.88f)
     }
-    val fg = if (focused) Color.Black else Color.White
+    val fg = if (focused) PlayerForestDark else PlayerOffWhite
 
     Row(
         modifier = modifier
@@ -823,7 +861,7 @@ private fun PlayerPillButton(
             .background(bg)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) Color.White else Color.White.copy(alpha = 0.18f),
+                color = if (focused) PlayerOffWhite else PlayerMossBorder.copy(alpha = 0.75f),
                 shape = RoundedCornerShape(10.dp)
             )
             .onFocusChanged { focused = it.isFocused }
@@ -855,10 +893,10 @@ private fun TrackRowItem(
     var focused by remember { mutableStateOf(false) }
     val bg = when {
         focused -> AccentGold
-        selected -> Color(0xFF232B40)
-        else -> Color(0xFF191F2E)
+        selected -> PlayerPineSurface
+        else -> Color(0xFF17241C)
     }
-    val fg = if (focused) Color.Black else Color.White
+    val fg = if (focused) PlayerForestDark else PlayerOffWhite
 
     Row(
         modifier = modifier
@@ -867,7 +905,7 @@ private fun TrackRowItem(
             .background(bg)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) Color.White else Color.White.copy(alpha = 0.12f),
+                color = if (focused) PlayerOffWhite else PlayerMossBorder.copy(alpha = 0.6f),
                 shape = RoundedCornerShape(10.dp)
             )
             .onFocusChanged { focused = it.isFocused }

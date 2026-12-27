@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.sp
 import com.cinedrive.tv.data.db.MediaItemEntity
 import com.cinedrive.tv.data.prefs.AppSettings
 import com.cinedrive.tv.player.PlayerActivity
+import com.cinedrive.tv.ui.components.BotanicalBackgroundOverlay
+import com.cinedrive.tv.ui.components.MushroomCinemaLogo
 import com.cinedrive.tv.ui.screens.DriveBrowserScreen
 import com.cinedrive.tv.ui.screens.HomeScreen
 import com.cinedrive.tv.ui.screens.MovieDetailScreen
@@ -176,8 +178,11 @@ private fun CineDriveMainScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CineColors.BgObsidian)
+            .background(CineColors.BgForest)
     ) {
+        // Subtle minimalist botanical line art background
+        BotanicalBackgroundOverlay()
+
         val currentOverlay = detailOverlay
         if (currentOverlay != null) {
             when (currentOverlay) {
@@ -214,9 +219,10 @@ private fun CineDriveMainScreen(
             }
         } else {
             Row(modifier = Modifier.fillMaxSize()) {
-                // Plex-style Left Navigation Rail
+                // Dark Forest Left Navigation Rail
                 TvNavigationRail(
                     activeTab = activeTab,
+                    isDriveConnected = settings.isDriveConnected,
                     onSelectTab = { activeTab = it }
                 )
 
@@ -236,7 +242,8 @@ private fun CineDriveMainScreen(
                             onOpenSeriesDetail = { seriesTitle -> detailOverlay = DetailOverlay.Series(seriesTitle) },
                             onTriggerScan = { scope.launch { app.libraryScanner.scanLibrary() } },
                             onOpenSettings = { activeTab = NavTab.SETTINGS },
-                            onOpenDriveBrowser = { activeTab = NavTab.DRIVE }
+                            onOpenDriveBrowser = { activeTab = NavTab.DRIVE },
+                            onOpenSearch = { activeTab = NavTab.SEARCH }
                         )
 
                         NavTab.MOVIES -> MoviesScreen(
@@ -298,51 +305,38 @@ private fun CineDriveMainScreen(
 @Composable
 private fun TvNavigationRail(
     activeTab: NavTab,
+    isDriveConnected: Boolean,
     onSelectTab: (NavTab) -> Unit
 ) {
     Column(
         modifier = Modifier
-            .width(156.dp)
+            .width(164.dp)
             .fillMaxHeight()
-            .background(Color(0xFF0E111A))
-            .border(width = 1.dp, color = CineColors.BorderSubtle.copy(alpha = 0.45f))
+            .background(CineColors.BgDeepForest)
+            .border(width = 1.dp, color = CineColors.MutedMoss.copy(alpha = 0.35f))
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 10.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Brand Logo
+        // Brand Logo (Mushroom + Cinema emblem)
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(CineColors.PlexGold),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    tint = CineColors.BgObsidian,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            MushroomCinemaLogo(size = 32.dp)
             Column {
                 Text(
                     text = "CineDrive",
-                    color = Color.White,
+                    color = CineColors.TextPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "4K TV",
-                    color = CineColors.PlexGold,
+                    text = if (isDriveConnected) "▲ Drive activo" else "4K Forest UI",
+                    color = if (isDriveConnected) CineColors.SuccessGreen else CineColors.Terracotta,
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

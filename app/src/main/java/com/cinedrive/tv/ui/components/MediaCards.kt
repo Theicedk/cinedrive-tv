@@ -66,26 +66,26 @@ fun TvActionButton(
     val scale by animateFloatAsState(if (focused) 1.05f else 1.0f, label = "btnScale")
 
     val bg = when {
-        focused && primary -> Color(0xFFFFBC2E)
-        focused -> CineColors.PlexGold
-        primary -> CineColors.PlexGold
+        focused && primary -> CineColors.TerracottaBright
+        focused -> CineColors.Terracotta
+        primary -> CineColors.Terracotta
         selected -> CineColors.SurfaceElevated
-        else -> Color.White.copy(alpha = 0.12f)
+        else -> CineColors.SurfaceDark.copy(alpha = 0.92f)
     }
     val fg = when {
-        focused || primary -> CineColors.BgObsidian
+        focused || primary -> CineColors.BgForest
         else -> CineColors.TextPrimary
     }
 
     Row(
         modifier = modifier
             .scale(scale)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(bg)
             .border(
                 width = if (focused) 2.5.dp else 1.dp,
-                color = if (focused) Color.White else if (selected) CineColors.PlexGold else Color.White.copy(alpha = 0.16f),
-                shape = RoundedCornerShape(10.dp)
+                color = if (focused) CineColors.TextPrimary else if (selected) CineColors.Terracotta else CineColors.MutedMoss.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(12.dp)
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
@@ -110,15 +110,16 @@ fun TvActionButton(
 @Composable
 fun QualityBadgePill(text: String, modifier: Modifier = Modifier) {
     val (bg, fg) = when {
-        text.contains("4K") -> CineColors.PlexGold to CineColors.BgObsidian
-        text.contains("Dolby") || text.contains("HDR") -> CineColors.BadgeHdr to Color.White
-        text.contains("REMUX") -> Color(0xFF0EA5E9) to Color.Black
-        else -> Color.White.copy(alpha = 0.16f) to Color.White
+        text.contains("4K") -> CineColors.Terracotta to CineColors.BgForest
+        text.contains("Dolby") || text.contains("HDR") -> CineColors.MutedMoss to CineColors.TextPrimary
+        text.contains("REMUX") -> CineColors.SurfaceElevated to CineColors.TerracottaBright
+        else -> CineColors.SurfaceDark.copy(alpha = 0.9f) to CineColors.TextPrimary
     }
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(5.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(bg)
+            .border(0.75.dp, CineColors.MutedMoss.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         Text(
@@ -179,29 +180,24 @@ fun PosterMediaCard(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                // Styled cinema placeholder
+                // Styled natural dark-forest placeholder
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color(0xFF1F2940), Color(0xFF10141F))
+                                listOf(CineColors.SurfaceElevated, CineColors.BgDeepForest)
                             )
                         )
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Default.Movie,
-                            contentDescription = null,
-                            tint = CineColors.PlexGold.copy(alpha = 0.65f),
-                            modifier = Modifier.size(38.dp)
-                        )
-                        Spacer(Modifier.height(8.dp))
+                        MushroomCinemaLogo(size = 42.dp)
+                        Spacer(Modifier.height(10.dp))
                         Text(
                             text = title,
-                            color = Color.White.copy(alpha = 0.85f),
+                            color = CineColors.TextPrimary.copy(alpha = 0.9f),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 3,
@@ -345,19 +341,24 @@ fun ContinueWatchingCard(
                     )
             )
 
-            // Center play pill
+            // Center play pill with subtle mushroom accent
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(if (focused) CineColors.PlexGold else Color.Black.copy(alpha = 0.65f)),
+                    .background(if (focused) CineColors.Terracotta else CineColors.BgForest.copy(alpha = 0.78f))
+                    .border(
+                        width = 1.5.dp,
+                        color = if (focused) CineColors.TextPrimary else CineColors.Terracotta.copy(alpha = 0.8f),
+                        shape = CircleShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Default.PlayArrow,
                     contentDescription = "Continuar",
-                    tint = if (focused) Color.Black else Color.White,
+                    tint = if (focused) CineColors.BgForest else CineColors.TextPrimary,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -405,7 +406,20 @@ fun ContinueWatchingCard(
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            text = if (item.isEpisode) "T${item.seasonNumber}E${item.episodeNumber} · ${item.episodeTitle}" else item.year?.toString().orEmpty(),
+            text = buildString {
+                if (item.isEpisode) {
+                    append("T${item.seasonNumber}E${item.episodeNumber} · ${item.episodeTitle}")
+                } else {
+                    val remaining = (item.durationMs - item.playbackPositionMs).coerceAtLeast(0L)
+                    if (remaining > 60_000L) {
+                        append("${formatDurationMs(remaining)} restantes")
+                    } else if (item.year != null) {
+                        append(item.year.toString())
+                    }
+                }
+                if (isNotEmpty()) append(" · ")
+                append("Google Drive")
+            },
             color = CineColors.TextSecondary,
             fontSize = 12.sp,
             maxLines = 1,
@@ -538,7 +552,7 @@ fun HeroBanner(
                 TvActionButton(
                     text = if (item.playbackPositionMs > 15_000L && !item.watched) {
                         "Continuar (${formatDurationMs(item.playbackPositionMs)})"
-                    } else "Reproducir",
+                    } else "Reproducir desde Drive",
                     icon = Icons.Default.PlayArrow,
                     primary = true,
                     onClick = onPlay
