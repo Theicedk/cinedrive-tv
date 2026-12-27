@@ -252,6 +252,8 @@ class PlayerActivity : ComponentActivity() {
                     nextEpisodeTitle = nextEpisodeEntity?.let { "T${it.seasonNumber}E${it.episodeNumber}" }.orEmpty(),
                     onPlayPause = { togglePlayPause() },
                     onSeekBy = { delta -> seekBy(delta) },
+                    onSeekTo = { targetMs -> seekTo(targetMs) },
+                    onUserInteraction = { touchInteraction() },
                     onSelectAudio = { opt -> selectTrack(C.TRACK_TYPE_AUDIO, opt) },
                     onSelectSubtitle = { opt -> selectTrack(C.TRACK_TYPE_TEXT, opt) },
                     onSelectSpeed = { spd ->
@@ -562,14 +564,42 @@ class PlayerActivity : ComponentActivity() {
         touchInteraction()
     }
 
+    private fun seekTo(targetMs: Long) {
+        val p = player ?: return
+        val clamped = targetMs.coerceIn(0L, p.duration.takeIf { it > 0L } ?: Long.MAX_VALUE)
+        p.seekTo(clamped)
+        positionMs = clamped
+        showControls = true
+        touchInteraction()
+    }
+
     private fun touchInteraction() {
         lastInteractionTs = System.currentTimeMillis()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Translate Xbox/Gamepad A button into DPAD_CENTER so Compose buttons & seekbar respond natively
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_A) {
+            if (event.action == KeyEvent.ACTION_DOWN && !showControls && activeModal == ActivePlayerModal.NONE) {
+                showControls = true
+                touchInteraction()
+                return true
+            }
+            touchInteraction()
+            val mapped = KeyEvent(
+                event.downTime,
+                event.eventTime,
+                event.action,
+                KeyEvent.KEYCODE_DPAD_CENTER,
+                event.repeatCount,
+                event.metaState
+            )
+            return super.dispatchKeyEvent(mapped)
+        }
+
         if (event.action == KeyEvent.ACTION_DOWN) {
             when (event.keyCode) {
-                KeyEvent.KEYCODE_BACK -> {
+                KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_B -> {
                     if (activeModal != ActivePlayerModal.NONE) {
                         activeModal = ActivePlayerModal.NONE
                         touchInteraction()
@@ -579,11 +609,31 @@ class PlayerActivity : ComponentActivity() {
                         showControls = false
                         return true
                     }
+                    if (event.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
+                        finish()
+                        return true
+                    }
                 }
 
-                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_BUTTON_X -> {
                     togglePlayPause()
                     showControls = true
+                    return true
+                }
+
+                KeyEvent.KEYCODE_BUTTON_Y -> {
+                    showStats = !showStats
+                    touchInteraction()
+                    return true
+                }
+
+                KeyEvent.KEYCODE_BUTTON_L1 -> {
+                    seekBy(-30_000L)
+                    return true
+                }
+
+                KeyEvent.KEYCODE_BUTTON_R1 -> {
+                    seekBy(30_000L)
                     return true
                 }
 

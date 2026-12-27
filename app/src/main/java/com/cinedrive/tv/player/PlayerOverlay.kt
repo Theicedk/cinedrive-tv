@@ -7,14 +7,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,11 +40,12 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,10 +58,21 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 data class TrackOption(
     val id: String,
@@ -105,6 +121,8 @@ fun PlayerOverlay(
     nextEpisodeTitle: String,
     onPlayPause: () -> Unit,
     onSeekBy: (Long) -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onUserInteraction: () -> Unit,
     onSelectAudio: (TrackOption) -> Unit,
     onSelectSubtitle: (TrackOption) -> Unit,
     onSelectSpeed: (Float) -> Unit,
@@ -289,7 +307,7 @@ fun PlayerOverlay(
                     }
                 }
 
-                // Bottom gradient + seekbar + controls
+                // Bottom gradient + interactive seekbar + controls
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -299,58 +317,17 @@ fun PlayerOverlay(
                                 listOf(Color.Transparent, Color.Black.copy(alpha = 0.92f))
                             )
                         )
-                        .padding(horizontal = 40.dp, vertical = 28.dp)
+                        .padding(horizontal = 36.dp, vertical = 22.dp)
                 ) {
-                    // Time labels + progress bar
-                    val progress = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-                    val bufferedProgress = if (durationMs > 0L) (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+                    InteractiveSeekBar(
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        bufferedMs = bufferedMs,
+                        onSeekTo = onSeekTo,
+                        onInteraction = onUserInteraction
+                    )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = formatDurationMs(positionMs),
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "← / → Adelantar 10s · OK Pausar · ↓ Opciones",
-                            color = Color.White.copy(alpha = 0.55f),
-                            fontSize = 12.sp
-                        )
-                        Text(
-                            text = formatDurationMs(durationMs),
-                            color = Color.White.copy(alpha = 0.8f),
-                            fontSize = 14.sp
-                        )
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color.White.copy(alpha = 0.22f))
-                    ) {
-                        LinearProgressIndicator(
-                            progress = { bufferedProgress },
-                            modifier = Modifier.fillMaxSize(),
-                            color = Color.White.copy(alpha = 0.35f),
-                            trackColor = Color.Transparent
-                        )
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier.fillMaxSize(),
-                            color = AccentGold,
-                            trackColor = Color.Transparent
-                        )
-                    }
-
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(14.dp))
 
                     // Control buttons row
                     Row(
@@ -512,6 +489,253 @@ fun PlayerOverlay(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun InteractiveSeekBar(
+    positionMs: Long,
+    durationMs: Long,
+    bufferedMs: Long,
+    onSeekTo: (Long) -> Unit,
+    onInteraction: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    var scrubPreviewMs by remember { mutableStateOf<Long?>(null) }
+    var scrubTick by remember { mutableIntStateOf(0) }
+    var consecutiveSteps by remember { mutableIntStateOf(0) }
+    var lastStepTimeMs by remember { mutableLongStateOf(0L) }
+    var isTouchDragging by remember { mutableStateOf(false) }
+
+    // Auto-commit D-pad/Xbox controller scrub 550ms after user stops pressing Left/Right
+    LaunchedEffect(scrubTick, isTouchDragging) {
+        val target = scrubPreviewMs
+        if (target != null && !isTouchDragging) {
+            delay(550L)
+            if (scrubPreviewMs == target && !isTouchDragging) {
+                onSeekTo(target)
+                scrubPreviewMs = null
+                consecutiveSteps = 0
+            }
+        }
+    }
+
+    val displayedMs = scrubPreviewMs ?: positionMs
+    val progress = if (durationMs > 0L) (displayedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    val bufferedProgress = if (durationMs > 0L) (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+
+    fun stepScrub(direction: Int) {
+        if (durationMs <= 0L) return
+        val now = System.currentTimeMillis()
+        consecutiveSteps = if (now - lastStepTimeMs < 450L) consecutiveSteps + 1 else 1
+        lastStepTimeMs = now
+
+        val stepMs = when {
+            consecutiveSteps <= 3 -> 10_000L
+            consecutiveSteps <= 8 -> 30_000L
+            consecutiveSteps <= 15 -> 60_000L
+            else -> 120_000L
+        }
+        val base = scrubPreviewMs ?: positionMs
+        scrubPreviewMs = (base + direction * stepMs).coerceIn(0L, durationMs)
+        scrubTick++
+        onInteraction()
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Time labels + contextual hint
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = formatDurationMs(displayedMs),
+                    color = if (scrubPreviewMs != null || focused) AccentGold else Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                if (scrubPreviewMs != null) {
+                    val deltaSec = ((scrubPreviewMs!! - positionMs) / 1000L)
+                    val sign = if (deltaSec >= 0) "+" else "-"
+                    Text(
+                        text = "($sign${formatDurationMs(abs(deltaSec) * 1000L)})",
+                        color = AccentGold.copy(alpha = 0.9f),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Text(
+                text = if (focused) {
+                    "← / → Elegir minuto (mantén para acelerar) · OK / A Confirmar · ↓ Controles"
+                } else {
+                    "↑ Seleccionar barra de tiempo · LB / RB ±30s · Arrastra o toca la barra"
+                },
+                color = if (focused) AccentGold.copy(alpha = 0.95f) else Color.White.copy(alpha = 0.6f),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Text(
+                text = formatDurationMs(durationMs),
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Focusable + Touch-draggable timeline track
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (focused) AccentGold.copy(alpha = 0.14f) else Color.Transparent)
+                .border(
+                    width = if (focused) 2.dp else 0.dp,
+                    color = if (focused) AccentGold else Color.Transparent,
+                    shape = RoundedCornerShape(10.dp)
+                )
+                .onFocusChanged { state ->
+                    val wasFocused = focused
+                    focused = state.isFocused
+                    if (wasFocused && !state.isFocused) {
+                        val pending = scrubPreviewMs
+                        if (pending != null) {
+                            onSeekTo(pending)
+                            scrubPreviewMs = null
+                        }
+                        consecutiveSteps = 0
+                    }
+                    if (state.isFocused) onInteraction()
+                }
+                .onPreviewKeyEvent { keyEvent ->
+                    if (!focused || keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (keyEvent.key) {
+                        Key.DirectionLeft, Key.MediaRewind -> {
+                            stepScrub(-1)
+                            true
+                        }
+                        Key.DirectionRight, Key.MediaFastForward -> {
+                            stepScrub(+1)
+                            true
+                        }
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.ButtonA -> {
+                            val pending = scrubPreviewMs
+                            if (pending != null) {
+                                onSeekTo(pending)
+                                scrubPreviewMs = null
+                                consecutiveSteps = 0
+                                onInteraction()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        else -> false
+                    }
+                }
+                .focusable()
+                .pointerInput(durationMs) {
+                    detectTapGestures { offset ->
+                        if (durationMs > 0L && size.width > 0) {
+                            val fraction = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                            val target = (fraction * durationMs).toLong()
+                            scrubPreviewMs = null
+                            onSeekTo(target)
+                            onInteraction()
+                        }
+                    }
+                }
+                .pointerInput(durationMs) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            if (durationMs > 0L && size.width > 0) {
+                                isTouchDragging = true
+                                val fraction = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                scrubPreviewMs = (fraction * durationMs).toLong()
+                                onInteraction()
+                            }
+                        },
+                        onHorizontalDrag = { change, _ ->
+                            if (durationMs > 0L && size.width > 0) {
+                                change.consume()
+                                val fraction = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                scrubPreviewMs = (fraction * durationMs).toLong()
+                                onInteraction()
+                            }
+                        },
+                        onDragEnd = {
+                            isTouchDragging = false
+                            scrubPreviewMs?.let { onSeekTo(it) }
+                            scrubPreviewMs = null
+                            onInteraction()
+                        },
+                        onDragCancel = {
+                            isTouchDragging = false
+                            scrubPreviewMs = null
+                        }
+                    )
+                }
+                .padding(horizontal = 10.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            val density = LocalDensity.current
+            val trackHeight = if (focused || isTouchDragging) 11.dp else 7.dp
+            val thumbSize = if (focused || isTouchDragging) 22.dp else 14.dp
+            val trackWidthPx = with(density) { (maxWidth - 20.dp).toPx().coerceAtLeast(1f) }
+            val thumbSizePx = with(density) { thumbSize.toPx() }
+            val thumbOffsetX = ((progress * trackWidthPx) - (thumbSizePx / 2f))
+                .coerceIn(0f, (trackWidthPx - thumbSizePx).coerceAtLeast(0f))
+                .roundToInt()
+
+            // Background rail
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(trackHeight)
+                    .clip(RoundedCornerShape(trackHeight / 2))
+                    .background(Color.White.copy(alpha = 0.24f))
+            ) {
+                // Buffered bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(bufferedProgress)
+                        .height(trackHeight)
+                        .background(Color.White.copy(alpha = 0.36f))
+                )
+                // Active progress bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress)
+                        .height(trackHeight)
+                        .background(AccentGold)
+                )
+            }
+
+            // Draggable / Focusable Thumb Circle
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(thumbOffsetX, 0) }
+                    .size(thumbSize)
+                    .clip(CircleShape)
+                    .background(if (focused || isTouchDragging) Color.White else AccentGold)
+                    .border(
+                        width = if (focused || isTouchDragging) 3.dp else 1.5.dp,
+                        color = if (focused || isTouchDragging) AccentGold else Color.White,
+                        shape = CircleShape
+                    )
+            )
         }
     }
 }

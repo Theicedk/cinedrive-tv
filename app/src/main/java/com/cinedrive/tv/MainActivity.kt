@@ -1,6 +1,7 @@
 package com.cinedrive.tv
 
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -103,6 +104,33 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Support Xbox/Bluetooth gamepads (A = Select, B = Back) across all menus
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_A) {
+            val mapped = KeyEvent(
+                event.downTime,
+                event.eventTime,
+                event.action,
+                KeyEvent.KEYCODE_DPAD_CENTER,
+                event.repeatCount,
+                event.metaState
+            )
+            return super.dispatchKeyEvent(mapped)
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
+            val mapped = KeyEvent(
+                event.downTime,
+                event.eventTime,
+                event.action,
+                KeyEvent.KEYCODE_BACK,
+                event.repeatCount,
+                event.metaState
+            )
+            return super.dispatchKeyEvent(mapped)
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onDestroy() {
