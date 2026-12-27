@@ -43,6 +43,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import com.cinedrive.tv.CineDriveApp
@@ -124,6 +125,7 @@ class PlayerActivity : ComponentActivity() {
 
     private var showControls by mutableStateOf(true)
     private var showStats by mutableStateOf(false)
+    private var isZoomedFill by mutableStateOf(false)
     private var activeModal by mutableStateOf(ActivePlayerModal.NONE)
     private var lastInteractionTs by mutableLongStateOf(System.currentTimeMillis())
 
@@ -227,6 +229,11 @@ class PlayerActivity : ComponentActivity() {
                             if (view.player !== player) {
                                 view.player = player
                             }
+                            view.resizeMode = if (isZoomedFill) {
+                                AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            } else {
+                                AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            }
                         }
                     )
                 }
@@ -270,6 +277,11 @@ class PlayerActivity : ComponentActivity() {
                         showStats = !showStats
                         touchInteraction()
                     },
+                    onToggleAspectRatio = {
+                        isZoomedFill = !isZoomedFill
+                        touchInteraction()
+                    },
+                    isZoomedFill = isZoomedFill,
                     onNextEpisode = { playNextEpisode() },
                     onRetry = {
                         errorMessage = null

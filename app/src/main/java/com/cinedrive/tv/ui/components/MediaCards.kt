@@ -1,6 +1,7 @@
 package com.cinedrive.tv.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,12 +43,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.cinedrive.tv.R
 import com.cinedrive.tv.data.db.MediaItemEntity
 import com.cinedrive.tv.player.formatDurationMs
 import com.cinedrive.tv.ui.theme.CineColors
@@ -176,34 +179,31 @@ fun PosterMediaCard(
                 AsyncImage(
                     model = posterUrl,
                     contentDescription = title,
+                    placeholder = painterResource(R.drawable.cd_placeholder_poster),
+                    error = painterResource(R.drawable.cd_placeholder_poster),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                // Styled natural dark-forest placeholder
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(CineColors.SurfaceElevated, CineColors.BgDeepForest)
-                            )
-                        )
-                        .padding(12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        MushroomCinemaLogo(size = 42.dp)
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = title,
-                            color = CineColors.TextPrimary.copy(alpha = 0.9f),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                // Asset #19 (19.placeholder_caratula.svg) fallback poster
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Image(
+                        painter = painterResource(R.drawable.cd_placeholder_poster),
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Text(
+                        text = title,
+                        color = CineColors.TextPrimary.copy(alpha = 0.92f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 10.dp, vertical = 12.dp)
+                    )
                 }
             }
 
@@ -341,25 +341,23 @@ fun ContinueWatchingCard(
                     )
             )
 
-            // Center play pill with subtle mushroom accent
+            // Center Play button with Asset #4 (4.reproducir_anillo_esporas.svg)
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(48.dp)
+                    .size(50.dp)
                     .clip(CircleShape)
-                    .background(if (focused) CineColors.Terracotta else CineColors.BgForest.copy(alpha = 0.78f))
+                    .background(if (focused) CineColors.Terracotta else CineColors.BgForest.copy(alpha = 0.80f))
                     .border(
                         width = 1.5.dp,
-                        color = if (focused) CineColors.TextPrimary else CineColors.Terracotta.copy(alpha = 0.8f),
+                        color = if (focused) CineColors.TextPrimary else CineColors.Terracotta.copy(alpha = 0.7f),
                         shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Default.PlayArrow,
-                    contentDescription = "Continuar",
+                SporePlayIcon(
                     tint = if (focused) CineColors.BgForest else CineColors.TextPrimary,
-                    modifier = Modifier.size(28.dp)
+                    size = 30.dp
                 )
             }
 
@@ -486,7 +484,11 @@ fun HeroBanner(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                item.technicalBadges.take(4).forEach { badge ->
+                val ext = item.fileName.substringAfterLast('.', "").uppercase()
+                if (item.is4K) {
+                    Quality4kMkvBadge(if (ext.isNotBlank()) "4K • $ext" else "4K • UHD")
+                }
+                item.technicalBadges.filterNot { it.contains("4K") }.take(3).forEach { badge ->
                     QualityBadgePill(badge)
                 }
                 if (item.rating > 0.1) {

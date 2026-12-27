@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <!-- Fern stem & fronds -->
+    <path
+        android:pathData="M10,190C45,160 80,120 125,65"
+        android:strokeAlpha="0.35"
+        android:strokeColor="#6C8B6E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M35,168C28,152 30,138 36,128 M58,145C52,130 55,116 62,108 M82,118C77,104 80,92 88,85 M105,90C102,78 106,70 114,66"
+        android:strokeAlpha="0.35"
+        android:strokeColor="#6C8B6E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M46,158C62,158 76,152 86,144 M70,132C86,132 98,126 108,118 M94,104C108,104 118,98 126,92"
+        android:strokeAlpha="0.35"
+        android:strokeColor="#6C8B6E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- Mushroom line art -->
+    <path
+        android:pathData="M126,168C126,150 138,140 154,140C170,140 182,150 182,168C182,171 179.5,173 176.5,173H131.5C128.5,173 126,171 126,168Z"
+        android:strokeAlpha="0.35"
+        android:strokeColor="#6C8B6E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <path
+        android:pathData="M146,173C146,184 144,192 141,198 M162,173C162,184 164,192 167,198"
+        android:strokeAlpha="0.35"
+        android:strokeColor="#6C8B6E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.5" />
+    <!-- Cap circles & spores -->
+    <path
+        android:pathData="M141.8,154 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0 Z M162.2,158 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0 Z M149.5,118 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z"
+        android:strokeAlpha="0.35"
+        android:strokeColor="#6C8B6E"
+        android:strokeWidth="1.5" />
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#6C8B6E"
+        android:pathData="M172.5,128 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0 Z M130.8,126 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0 Z" />
+</vector>

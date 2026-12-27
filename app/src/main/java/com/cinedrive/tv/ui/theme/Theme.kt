@@ -8,38 +8,42 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 
 /**
- * Natural earthy dark-forest & mushroom-inspired palette for CineDrive.
- * Swatches:
- *  - #121B15 / #131E18 : Deep Forest background
- *  - #1B2B21           : Dark Pine surface
- *  - #456247           : Muted Moss borders & botanical accents
- *  - #D4653B           : Warm Terracotta-Amber primary highlight
- *  - #E2EAE4           : Soft Off-White typography
+ * Exact design tokens from assets/gu_a_de_dise_o_e_integraci_n_de_assets_svg.md:
+ *  --bg-base:          #121B15
+ *  --bg-surface:       #18241D
+ *  --bg-elevated:      #1B2B21
+ *  --border-subtle:    #2D4234
+ *  --accent-moss:      #456247
+ *  --accent-sage:      #6C8B6E
+ *  --accent-terracotta:#D4653B
+ *  --text-primary:     #E2EAE4
+ *  --text-warm:        #E8D8C3
  */
 object CineColors {
     val BgForest = Color(0xFF121B15)
     val BgDeepForest = Color(0xFF131E18)
     val BgObsidian = BgForest
 
-    val SurfaceDark = Color(0xFF1B2B21)
-    val SurfaceCard = Color(0xFF1F3126)
-    val SurfaceElevated = Color(0xFF273E30)
+    val SurfaceDark = Color(0xFF18241D)
+    val SurfaceCard = Color(0xFF18241D)
+    val SurfaceElevated = Color(0xFF1B2B21)
 
+    val BorderSubtle = Color(0xFF2D4234)
     val MutedMoss = Color(0xFF456247)
-    val BorderSubtle = Color(0xFF344C38)
+    val AccentSage = Color(0xFF6C8B6E)
 
     val Terracotta = Color(0xFFD4653B)
     val TerracottaBright = Color(0xFFE67A50)
     val TerracottaSoft = Color(0x33D4653B)
-    // Backwards-compatible alias used across screens
     val PlexGold = Terracotta
     val PlexGoldSoft = TerracottaSoft
 
     val TextPrimary = Color(0xFFE2EAE4)
+    val TextWarm = Color(0xFFE8D8C3)
     val TextSecondary = Color(0xFFA3B8AA)
-    val TextMuted = Color(0xFF6F8878)
+    val TextMuted = Color(0xFF6C8B6E)
 
-    val SuccessGreen = Color(0xFF5CB874)
+    val SuccessGreen = Color(0xFF6C8B6E)
     val ErrorRed = Color(0xFFE05A5A)
     val BadgeHdr = Color(0xFF456247)
 }
@@ -51,10 +55,10 @@ private val CineDarkColorScheme = darkColorScheme(
     onSecondary = CineColors.TextPrimary,
     background = CineColors.BgForest,
     surface = CineColors.SurfaceDark,
-    surfaceVariant = CineColors.SurfaceCard,
+    surfaceVariant = CineColors.SurfaceElevated,
     onBackground = CineColors.TextPrimary,
     onSurface = CineColors.TextPrimary,
-    outline = CineColors.MutedMoss,
+    outline = CineColors.BorderSubtle,
     error = CineColors.ErrorRed
 )
 

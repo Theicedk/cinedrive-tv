@@ -14,11 +14,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinedrive.tv.data.db.MediaItemEntity
+import com.cinedrive.tv.ui.components.EditorialFungiIllustration
 import com.cinedrive.tv.ui.components.PosterMediaCard
 import com.cinedrive.tv.ui.theme.CineColors
 
@@ -43,11 +45,18 @@ fun SeriesScreen(
         Spacer(Modifier.height(18.dp))
 
         if (seriesList.isEmpty()) {
-            Text(
-                text = "No se detectaron series todavía. Los episodios con formato S01E01 o en carpetas de Temporada aparecerán aquí automáticamente.",
-                color = CineColors.TextSecondary,
-                fontSize = 15.sp
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 36.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                EditorialFungiIllustration(width = 185.dp)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "No se detectaron series todavía. Los episodios con formato S01E01 o en carpetas de Temporada aparecerán aquí automáticamente.",
+                    color = CineColors.TextSecondary,
+                    fontSize = 15.sp
+                )
+            }
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 165.dp),

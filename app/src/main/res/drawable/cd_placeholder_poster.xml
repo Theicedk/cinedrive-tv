@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="300dp"
+    android:viewportWidth="200"
+    android:viewportHeight="300">
+    <!-- Base dark card -->
+    <path
+        android:fillColor="#18241D"
+        android:pathData="M16,0 h168 a16,16 0 0,1 16,16 v268 a16,16 0 0,1 -16,16 h-168 a16,16 0 0,1 -16,-16 v-268 a16,16 0 0,1 16,-16 Z" />
+    <path
+        android:pathData="M16,1 h168 a15,15 0 0,1 15,15 v268 a15,15 0 0,1 -15,15 h-168 a15,15 0 0,1 -15,-15 v-268 a15,15 0 0,1 15,-15 Z"
+        android:strokeColor="#2D4234"
+        android:strokeWidth="2" />
+
+    <!-- Subtle spores -->
+    <path
+        android:fillAlpha="0.5"
+        android:fillColor="#456247"
+        android:pathData="M40,54 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#456247"
+        android:pathData="M155.5,72 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#D4653B"
+        android:pathData="M142,236 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+    <path
+        android:pathData="M53,222 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z"
+        android:strokeAlpha="0.4"
+        android:strokeColor="#456247"
+        android:strokeWidth="1" />
+
+    <!-- Center circle + mushroom + play -->
+    <path
+        android:fillColor="#121B15"
+        android:pathData="M56,136 a44,44 0 1,0 88,0 a44,44 0 1,0 -88,0 Z" />
+    <path
+        android:fillColor="#2F4A36"
+        android:pathData="M74,142C74,123 85,112 100,112C115,112 126,123 126,142C126,144.8 123.8,147 121,147H79C76.2,147 74,144.8 74,142Z" />
+    <path
+        android:fillColor="#456247"
+        android:pathData="M92,147V162C92,164.8 94.2,167 97,167H103C105.8,167 108,164.8 108,162V147H92Z" />
+    <path
+        android:fillAlpha="0.85"
+        android:fillColor="#E8D8C3"
+        android:pathData="M96,125 L109,132.5 L96,140 Z" />
+
+    <!-- Skeleton metadata bars -->
+    <path
+        android:fillColor="#233629"
+        android:pathData="M48,206 h104 a4,4 0 0,1 4,4 v0 a4,4 0 0,1 -4,4 h-104 a4,4 0 0,1 -4,-4 v0 a4,4 0 0,1 4,-4 Z" />
+    <path
+        android:fillColor="#1E2F24"
+        android:pathData="M69,222 h62 a3,3 0 0,1 3,3 v0 a3,3 0 0,1 -3,3 h-62 a3,3 0 0,1 -3,-3 v0 a3,3 0 0,1 3,-3 Z" />
+</vector>

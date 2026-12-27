@@ -43,21 +43,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cinedrive.tv.R
 import com.cinedrive.tv.data.db.MediaItemEntity
 import com.cinedrive.tv.data.prefs.AppSettings
 import com.cinedrive.tv.data.prefs.DriveFolderConfig
 import com.cinedrive.tv.data.scanner.ScanProgressState
 import com.cinedrive.tv.data.server.QrCodeGenerator
 import com.cinedrive.tv.ui.components.ContinueWatchingCard
+import com.cinedrive.tv.ui.components.DefaultUserAvatar
 import com.cinedrive.tv.ui.components.DriveStatusBadge
+import com.cinedrive.tv.ui.components.EditorialFungiIllustration
 import com.cinedrive.tv.ui.components.HeroBanner
-import com.cinedrive.tv.ui.components.MiniMushroomIcon
 import com.cinedrive.tv.ui.components.MushroomCinemaLogo
 import com.cinedrive.tv.ui.components.PosterMediaCard
+import com.cinedrive.tv.ui.components.SectionMyceliumDivider
+import com.cinedrive.tv.ui.components.SporeRingLoader
 import com.cinedrive.tv.ui.components.TvActionButton
 import com.cinedrive.tv.ui.theme.CineColors
 
@@ -125,11 +130,12 @@ fun HomeScreen(
         contentPadding = PaddingValues(horizontal = 32.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // Natural Forest CineDrive Header + Search Pill
+        // Natural Forest CineDrive Header + Search Pill + User Avatar
         item {
             HomeTopHeader(
                 accountEmail = settings.accountEmail,
-                onOpenSearch = onOpenSearch
+                onOpenSearch = onOpenSearch,
+                onOpenSettings = onOpenSettings
             )
         }
 
@@ -178,6 +184,8 @@ fun HomeScreen(
         // Continue Watching row
         if (continueWatching.isNotEmpty()) {
             item {
+                SectionMyceliumDivider()
+                Spacer(Modifier.height(6.dp))
                 SectionHeader("Continuar viendo", "${continueWatching.size} en progreso")
                 Spacer(Modifier.height(12.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -219,6 +227,8 @@ fun HomeScreen(
 
         // Drive Folders quick row (selected folders or Drive Browser shortcut)
         item {
+            SectionMyceliumDivider()
+            Spacer(Modifier.height(6.dp))
             val folderCards = if (settings.selectedFolders.isNotEmpty()) {
                 settings.selectedFolders
             } else {
@@ -285,9 +295,11 @@ fun HomeScreen(
 @Composable
 private fun HomeTopHeader(
     accountEmail: String,
-    onOpenSearch: () -> Unit
+    onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     var searchFocused by remember { mutableStateOf(false) }
+    var avatarFocused by remember { mutableStateOf(false) }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -298,8 +310,8 @@ private fun HomeTopHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            MushroomCinemaLogo(size = 34.dp)
-            Column {
+            MushroomCinemaLogo(size = 38.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     text = "CineDrive",
                     color = CineColors.TextPrimary,
@@ -308,41 +320,62 @@ private fun HomeTopHeader(
                 )
                 DriveStatusBadge(
                     isConnected = true,
-                    label = if (accountEmail.isNotBlank()) "▲ Conectado · $accountEmail" else "▲ Conectado a Google Drive"
+                    label = if (accountEmail.isNotBlank()) "Drive Activo · $accountEmail" else "Drive Activo"
                 )
             }
         }
 
         Row(
-            modifier = Modifier
-                .width(340.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (searchFocused) CineColors.SurfaceElevated else CineColors.SurfaceDark)
-                .border(
-                    width = if (searchFocused) 2.dp else 1.dp,
-                    color = if (searchFocused) CineColors.Terracotta else CineColors.MutedMoss.copy(alpha = 0.55f),
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .onFocusChanged { searchFocused = it.isFocused }
-                .focusable()
-                .clickable { onOpenSearch() }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Search,
-                contentDescription = "Buscar",
-                tint = if (searchFocused) CineColors.Terracotta else CineColors.TextSecondary,
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                text = "Buscar películas, series, carpetas...",
-                color = CineColors.TextSecondary,
-                fontSize = 13.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                modifier = Modifier
+                    .width(310.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (searchFocused) CineColors.SurfaceElevated else CineColors.SurfaceDark)
+                    .border(
+                        width = if (searchFocused) 2.dp else 1.dp,
+                        color = if (searchFocused) CineColors.Terracotta else CineColors.BorderSubtle,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .onFocusChanged { searchFocused = it.isFocused }
+                    .focusable()
+                    .clickable { onOpenSearch() }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.cd_ic_search_forest),
+                    contentDescription = "Buscar",
+                    tint = if (searchFocused) CineColors.Terracotta else CineColors.TextPrimary,
+                    modifier = Modifier.size(19.dp)
+                )
+                Text(
+                    text = "Buscar películas, series, carpetas...",
+                    color = CineColors.TextSecondary,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // Asset #20: Default Mushroom User Avatar (opens Settings/Profile)
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .border(
+                        width = if (avatarFocused) 2.dp else 0.dp,
+                        color = if (avatarFocused) CineColors.Terracotta else Color.Transparent,
+                        shape = RoundedCornerShape(99.dp)
+                    )
+                    .onFocusChanged { avatarFocused = it.isFocused }
+                    .focusable()
+                    .clickable { onOpenSettings() }
+            ) {
+                DefaultUserAvatar(size = 40.dp)
+            }
         }
     }
 }
@@ -359,7 +392,7 @@ private fun HomeDriveFolderChip(
             .background(if (focused) CineColors.SurfaceElevated else CineColors.SurfaceDark)
             .border(
                 width = if (focused) 2.dp else 1.dp,
-                color = if (focused) CineColors.Terracotta else CineColors.MutedMoss.copy(alpha = 0.55f),
+                color = if (focused) CineColors.Terracotta else CineColors.BorderSubtle,
                 shape = RoundedCornerShape(12.dp)
             )
             .onFocusChanged { focused = it.isFocused }
@@ -370,10 +403,10 @@ private fun HomeDriveFolderChip(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Icon(
-            imageVector = Icons.Default.Folder,
+            painter = painterResource(R.drawable.cd_ic_drive_folder),
             contentDescription = null,
-            tint = CineColors.Terracotta,
-            modifier = Modifier.size(20.dp)
+            tint = if (focused) CineColors.Terracotta else CineColors.AccentSage,
+            modifier = Modifier.size(21.dp)
         )
         Text(
             text = name,
@@ -382,7 +415,6 @@ private fun HomeDriveFolderChip(
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
-        MiniMushroomIcon(size = 13.dp)
     }
 }
 
@@ -421,11 +453,7 @@ fun ScanBanner(scanState: ScanProgressState) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        CircularProgressIndicator(
-            color = CineColors.PlexGold,
-            strokeWidth = 3.dp,
-            modifier = Modifier.size(22.dp)
-        )
+        SporeRingLoader(size = 34.dp)
         Column {
             Text(
                 text = "Actualizando catálogo desde Google Drive...",
@@ -467,13 +495,19 @@ private fun OnboardingConnectView(
             horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             Column(modifier = Modifier.weight(1.3f)) {
-                Text(
-                    text = "BIENVENIDO A CINEDRIVE TV",
-                    color = CineColors.PlexGold,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.5.sp
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    MushroomCinemaLogo(size = 44.dp)
+                    Text(
+                        text = "BIENVENIDO A CINEDRIVE TV",
+                        color = CineColors.Terracotta,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.5.sp
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = "Tu cine 4K HDR directo desde Google Drive",
@@ -577,13 +611,8 @@ private fun EmptyLibraryCard(
             .border(1.dp, CineColors.BorderSubtle, RoundedCornerShape(18.dp))
             .padding(32.dp)
     ) {
-        Icon(
-            Icons.Default.CloudQueue,
-            contentDescription = null,
-            tint = CineColors.PlexGold,
-            modifier = Modifier.size(44.dp)
-        )
-        Spacer(Modifier.height(14.dp))
+        EditorialFungiIllustration(width = 175.dp)
+        Spacer(Modifier.height(10.dp))
         Text(
             text = "Google Drive conectado (${accountEmail.ifBlank { "Cuenta activa" }})",
             color = Color.White,

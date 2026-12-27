@@ -42,10 +42,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cinedrive.tv.R
 import com.cinedrive.tv.data.drive.DriveFileDto
 import com.cinedrive.tv.data.drive.ExternalSubtitleRef
 import com.cinedrive.tv.data.drive.GoogleDriveApi
@@ -53,7 +55,10 @@ import com.cinedrive.tv.data.drive.SharedDriveDto
 import com.cinedrive.tv.data.prefs.AppSettings
 import com.cinedrive.tv.data.prefs.DriveFolderConfig
 import com.cinedrive.tv.data.scanner.MediaFilenameParser
+import com.cinedrive.tv.ui.components.EditorialFungiIllustration
 import com.cinedrive.tv.ui.components.QualityBadgePill
+import com.cinedrive.tv.ui.components.SporePlayIcon
+import com.cinedrive.tv.ui.components.SporeRingLoader
 import com.cinedrive.tv.ui.components.TvActionButton
 import com.cinedrive.tv.ui.theme.CineColors
 import kotlinx.coroutines.launch
@@ -108,11 +113,15 @@ fun DriveBrowserScreen(
 
     if (!settings.isDriveConnected) {
         Box(modifier = Modifier.fillMaxSize().padding(36.dp), contentAlignment = Alignment.Center) {
-            Text(
-                text = "Conecta tu cuenta de Google Drive en Ajustes para explorar tus carpetas y reproducir en 4K.",
-                color = CineColors.TextSecondary,
-                fontSize = 17.sp
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                EditorialFungiIllustration(width = 190.dp)
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = "Conecta tu cuenta de Google Drive en Ajustes para explorar tus carpetas y reproducir en 4K.",
+                    color = CineColors.TextSecondary,
+                    fontSize = 16.sp
+                )
+            }
         }
         return
     }
@@ -206,7 +215,11 @@ fun DriveBrowserScreen(
         when {
             loading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = CineColors.PlexGold)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        SporeRingLoader(size = 58.dp)
+                        Spacer(Modifier.height(10.dp))
+                        Text("Cargando carpeta de Google Drive...", color = CineColors.TextSecondary, fontSize = 14.sp)
+                    }
                 }
             }
 
@@ -215,11 +228,17 @@ fun DriveBrowserScreen(
             }
 
             itemsInFolder.isEmpty() -> {
-                Text(
-                    text = "No hay carpetas ni videos en esta ubicación.",
-                    color = CineColors.TextSecondary,
-                    fontSize = 15.sp
-                )
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        EditorialFungiIllustration(width = 180.dp)
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = "No hay carpetas ni videos en esta ubicación.",
+                            color = CineColors.TextSecondary,
+                            fontSize = 15.sp
+                        )
+                    }
+                }
             }
 
             else -> {
@@ -283,12 +302,19 @@ private fun DriveEntryRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(
-            imageVector = if (file.isFolder) Icons.Default.Folder else Icons.Default.PlayArrow,
-            contentDescription = null,
-            tint = if (file.isFolder) CineColors.Terracotta else CineColors.SuccessGreen,
-            modifier = Modifier.size(28.dp)
-        )
+        if (file.isFolder) {
+            Icon(
+                painter = painterResource(R.drawable.cd_ic_drive_folder),
+                contentDescription = null,
+                tint = if (focused) CineColors.TerracottaBright else CineColors.Terracotta,
+                modifier = Modifier.size(26.dp)
+            )
+        } else {
+            SporePlayIcon(
+                tint = if (focused) CineColors.Terracotta else CineColors.AccentSage,
+                size = 26.dp
+            )
+        }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(

@@ -25,12 +25,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cinedrive.tv.R
 import com.cinedrive.tv.data.db.MediaItemEntity
+import com.cinedrive.tv.ui.components.EditorialFungiIllustration
 import com.cinedrive.tv.ui.components.PosterMediaCard
 import com.cinedrive.tv.ui.components.TvActionButton
 import com.cinedrive.tv.ui.theme.CineColors
@@ -82,7 +86,13 @@ fun SearchScreen(
                 value = query,
                 onValueChange = { query = it },
                 placeholder = { Text("Título, serie, género, 4K, HDR...", color = CineColors.TextMuted) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = CineColors.PlexGold) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.cd_ic_search_forest),
+                        contentDescription = null,
+                        tint = CineColors.Terracotta
+                    )
+                },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -118,7 +128,21 @@ fun SearchScreen(
 
         Spacer(Modifier.height(20.dp))
 
-        LazyVerticalGrid(
+        if (results.isEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                EditorialFungiIllustration(width = 175.dp)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "Sin resultados para \"$query\"",
+                    color = CineColors.TextSecondary,
+                    fontSize = 15.sp
+                )
+            }
+        } else {
+            LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 160.dp),
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 32.dp),
@@ -141,6 +165,7 @@ fun SearchScreen(
                     }
                 )
             }
+        }
         }
     }
 }

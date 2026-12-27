@@ -18,11 +18,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinedrive.tv.data.db.MediaItemEntity
+import com.cinedrive.tv.ui.components.EditorialFungiIllustration
 import com.cinedrive.tv.ui.components.PosterMediaCard
 import com.cinedrive.tv.ui.components.TvActionButton
 import com.cinedrive.tv.ui.theme.CineColors
@@ -77,11 +79,18 @@ fun MoviesScreen(
         Spacer(Modifier.height(20.dp))
 
         if (filtered.isEmpty()) {
-            Text(
-                text = "No hay películas que coincidan con este filtro. Escanea tu Google Drive en Ajustes.",
-                color = CineColors.TextSecondary,
-                fontSize = 15.sp
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 36.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                EditorialFungiIllustration(width = 185.dp)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "No hay películas que coincidan con este filtro. Escanea tu Google Drive en Ajustes.",
+                    color = CineColors.TextSecondary,
+                    fontSize = 15.sp
+                )
+            }
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 160.dp),

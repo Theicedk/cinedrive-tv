@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 26" width="96" height="26" fill="none">
+  <rect x="0.75" y="0.75" width="94.5" height="24.5" rx="8" fill="#1B2B21" stroke="#456247" stroke-width="1.5" />
+  <circle cx="13" cy="13" r="3.5" fill="#D4653B" />
+  <text x="23" y="17" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#E2EAE4" letter-spacing="0.5">4K • MKV</text>
+</svg>

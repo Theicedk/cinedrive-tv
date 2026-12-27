@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,13 +69,13 @@ import com.cinedrive.tv.ui.theme.CineColors
 import com.cinedrive.tv.ui.theme.CineDriveTheme
 import kotlinx.coroutines.launch
 
-private enum class NavTab(val label: String, val icon: ImageVector) {
-    HOME("Inicio", Icons.Default.Home),
-    MOVIES("Películas", Icons.Default.Movie),
-    SERIES("Series", Icons.Default.Tv),
-    DRIVE("Drive", Icons.Default.Cloud),
-    SEARCH("Buscar", Icons.Default.Search),
-    SETTINGS("Ajustes", Icons.Default.Settings)
+private enum class NavTab(val label: String, val icon: ImageVector? = null, val drawableRes: Int? = null) {
+    HOME("Inicio", drawableRes = R.drawable.cd_ic_home_fungi),
+    MOVIES("Películas", icon = Icons.Default.Movie),
+    SERIES("Series", icon = Icons.Default.Tv),
+    DRIVE("Drive", drawableRes = R.drawable.cd_ic_drive_folder),
+    SEARCH("Buscar", drawableRes = R.drawable.cd_ic_search_forest),
+    SETTINGS("Ajustes", icon = Icons.Default.Settings)
 }
 
 private sealed class DetailOverlay {
@@ -389,7 +390,16 @@ private fun NavRailItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(tab.icon, contentDescription = tab.label, tint = fg, modifier = Modifier.size(20.dp))
+        if (tab.drawableRes != null) {
+            Icon(
+                painter = painterResource(tab.drawableRes),
+                contentDescription = tab.label,
+                tint = fg,
+                modifier = Modifier.size(20.dp)
+            )
+        } else if (tab.icon != null) {
+            Icon(tab.icon, contentDescription = tab.label, tint = fg, modifier = Modifier.size(20.dp))
+        }
         Text(
             text = tab.label,
             color = fg,

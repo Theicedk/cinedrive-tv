@@ -1,5 +1,6 @@
 package com.cinedrive.tv.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,15 +53,19 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.cinedrive.tv.R
 import com.cinedrive.tv.data.db.MediaItemEntity
 import com.cinedrive.tv.player.formatDurationMs
 import com.cinedrive.tv.ui.components.DriveStatusBadge
+import com.cinedrive.tv.ui.components.Quality4kMkvBadge
 import com.cinedrive.tv.ui.components.QualityBadgePill
+import com.cinedrive.tv.ui.components.SporePlayIcon
 import com.cinedrive.tv.ui.components.TvActionButton
 import com.cinedrive.tv.ui.theme.CineColors
 import java.util.Locale
@@ -121,7 +126,7 @@ fun MovieDetailScreen(
                 )
                 DriveStatusBadge(
                     isConnected = true,
-                    label = "▲ Google Drive · ${movie.folderPath.ifBlank { "Mi unidad" }}"
+                    label = "Drive Activo · ${movie.folderPath.ifBlank { "Mi unidad" }}"
                 )
             }
 
@@ -145,6 +150,15 @@ fun MovieDetailScreen(
                         AsyncImage(
                             model = movie.bestPosterUrl,
                             contentDescription = movie.title,
+                            placeholder = painterResource(R.drawable.cd_placeholder_poster),
+                            error = painterResource(R.drawable.cd_placeholder_poster),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(R.drawable.cd_placeholder_poster),
+                            contentDescription = movie.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -152,17 +166,15 @@ fun MovieDetailScreen(
                     Box(
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .size(52.dp)
+                            .size(54.dp)
                             .clip(CircleShape)
-                            .background(CineColors.BgForest.copy(alpha = 0.72f))
+                            .background(CineColors.BgForest.copy(alpha = 0.78f))
                             .border(2.dp, CineColors.Terracotta, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Default.PlayArrow,
-                            contentDescription = null,
+                        SporePlayIcon(
                             tint = CineColors.TextPrimary,
-                            modifier = Modifier.size(30.dp)
+                            size = 32.dp
                         )
                     }
                 }
@@ -198,11 +210,18 @@ fun MovieDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        movie.technicalBadges.forEach { QualityBadgePill(it) }
-                        val sz = movie.formattedFileSize()
                         val ext = movie.fileName.substringAfterLast('.', "").uppercase()
+                        if (movie.is4K || ext.isNotBlank()) {
+                            val qualityTag = listOfNotNull(
+                                movie.resolutionLabel.takeIf { it.isNotBlank() }?.replace(" UHD", ""),
+                                ext.takeIf { it.isNotBlank() }
+                            ).joinToString(" • ").ifBlank { "4K • MKV" }
+                            Quality4kMkvBadge(qualityTag)
+                        }
+                        movie.technicalBadges.filterNot { it.contains("4K") }.forEach { QualityBadgePill(it) }
+                        val sz = movie.formattedFileSize()
                         if (sz.isNotBlank()) {
-                            DriveMetaPill(if (ext.isNotBlank()) "$sz · $ext" else sz)
+                            DriveMetaPill(sz)
                         }
                         val subsCount = movie.parsedExternalSubtitles().size
                         if (subsCount > 0) {
@@ -306,7 +325,12 @@ private fun DriveMetaPill(text: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Icon(Icons.Default.Folder, contentDescription = null, tint = CineColors.TextSecondary, modifier = Modifier.size(13.dp))
+        Icon(
+            painter = painterResource(R.drawable.cd_ic_drive_folder),
+            contentDescription = null,
+            tint = CineColors.AccentSage,
+            modifier = Modifier.size(14.dp)
+        )
         Text(text = text, color = CineColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Stem -->
+    <path
+        android:fillColor="#E8D8C3"
+        android:pathData="M25,34H39L41,52C41.3,54.8 39.1,57 36.3,57H27.7C24.9,57 22.7,54.8 23,52L25,34Z" />
+    <!-- Underside gill shadow -->
+    <path
+        android:fillColor="#2A3E30"
+        android:pathData="M14,34 a18,4.5 0 1,0 36,0 a18,4.5 0 1,0 -36,0 Z" />
+    <!-- Terracotta mushroom cap -->
+    <path
+        android:fillColor="#D4653B"
+        android:pathData="M8,33C8,17.5 18.7,8 32,8C45.3,8 56,17.5 56,33C56,35.8 53.8,37.5 51,37.5H13C10.2,37.5 8,35.8 8,33Z" />
+    <!-- Cap spots -->
+    <path
+        android:fillColor="#E8D8C3"
+        android:fillAlpha="0.85"
+        android:pathData="M14.5,24 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+    <path
+        android:fillColor="#E8D8C3"
+        android:fillAlpha="0.85"
+        android:pathData="M45,26 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+    <path
+        android:fillColor="#E8D8C3"
+        android:fillAlpha="0.7"
+        android:pathData="M40.5,16 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0 Z" />
+    <!-- Play triangle -->
+    <path
+        android:fillColor="#E2EAE4"
+        android:pathData="M28.5,18.5C28.5,17.3 29.8,16.6 30.8,17.2L39.5,22.7C40.4,23.3 40.4,24.7 39.5,25.3L30.8,30.8C29.8,31.4 28.5,30.7 28.5,29.5V18.5Z" />
+</vector>

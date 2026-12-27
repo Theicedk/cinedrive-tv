@@ -65,11 +65,18 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cinedrive.tv.R
+import com.cinedrive.tv.ui.components.Forward10Icon
+import com.cinedrive.tv.ui.components.Quality4kMkvBadge
+import com.cinedrive.tv.ui.components.Rewind10Icon
+import com.cinedrive.tv.ui.components.SporePlayIcon
+import com.cinedrive.tv.ui.components.SporeRingLoader
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -132,6 +139,8 @@ fun PlayerOverlay(
     onSelectSpeed: (Float) -> Unit,
     onOpenModal: (ActivePlayerModal) -> Unit,
     onToggleStats: () -> Unit,
+    onToggleAspectRatio: () -> Unit,
+    isZoomedFill: Boolean,
     onNextEpisode: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit
@@ -145,22 +154,18 @@ fun PlayerOverlay(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Buffering spinner
+        // Buffering spinner — Asset #10 (10.loader_animado_anillo_esporas.svg)
         if (isBuffering && errorMessage == null) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(
-                        color = AccentGold,
-                        strokeWidth = 4.dp,
-                        modifier = Modifier.size(56.dp)
-                    )
+                    SporeRingLoader(size = 68.dp)
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = "Cargando flujo 4K desde Google Drive...",
-                        color = Color.White.copy(alpha = 0.9f),
+                        color = PlayerOffWhite.copy(alpha = 0.92f),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -293,26 +298,13 @@ fun PlayerOverlay(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Live Google Drive stream pill
+                                // Live Google Drive stream pill — Asset #17 style
                                 val streamPill = buildList {
-                                    add("▲ Drive Stream")
+                                    add("Drive Stream")
                                     if (stats.resolution.isNotBlank()) add(stats.resolution)
                                     if (stats.audioCodec.isNotBlank()) add(stats.audioCodec)
                                 }.joinToString(" • ")
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(PlayerPineSurface.copy(alpha = 0.92f))
-                                        .border(1.dp, PlayerMossBorder, RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = streamPill,
-                                        color = PlayerOffWhite,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
+                                Quality4kMkvBadge(label = streamPill)
                                 badges.forEach { badge ->
                                     val isHighlight = badge.contains("4K")
                                     val isHdr = badge.contains("Dolby") || badge.contains("HDR")
@@ -373,23 +365,35 @@ fun PlayerOverlay(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            PlayerIconButton(
-                                icon = Icons.Default.Replay10,
+                            PlayerCustomIconButton(
                                 contentDescription = "-10s",
                                 onClick = { onSeekBy(-10_000L) }
-                            )
-                            PlayerIconButton(
-                                icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            ) { tint ->
+                                Rewind10Icon(tint = tint, size = 24.dp)
+                            }
+                            PlayerCustomIconButton(
                                 contentDescription = if (isPlaying) "Pausar" else "Reproducir",
                                 isPrimary = true,
                                 modifier = Modifier.focusRequester(playButtonFocus),
                                 onClick = onPlayPause
-                            )
-                            PlayerIconButton(
-                                icon = Icons.Default.Forward10,
+                            ) { tint ->
+                                if (isPlaying) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.cd_ic_pause),
+                                        contentDescription = "Pausar",
+                                        tint = tint,
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                } else {
+                                    SporePlayIcon(tint = tint, size = 32.dp)
+                                }
+                            }
+                            PlayerCustomIconButton(
                                 contentDescription = "+10s",
                                 onClick = { onSeekBy(10_000L) }
-                            )
+                            ) { tint ->
+                                Forward10Icon(tint = tint, size = 24.dp)
+                            }
                             if (hasNextEpisode) {
                                 PlayerPillButton(
                                     icon = Icons.Default.SkipNext,
@@ -404,12 +408,12 @@ fun PlayerOverlay(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             PlayerPillButton(
-                                icon = Icons.Default.Audiotrack,
+                                drawableRes = R.drawable.cd_ic_audio_volume,
                                 label = "Audio (${audioTracks.size})",
                                 onClick = { onOpenModal(ActivePlayerModal.AUDIO) }
                             )
                             PlayerPillButton(
-                                icon = Icons.Default.Subtitles,
+                                drawableRes = R.drawable.cd_ic_subtitles_cc,
                                 label = "Subtítulos",
                                 onClick = { onOpenModal(ActivePlayerModal.SUBTITLES) }
                             )
@@ -424,6 +428,18 @@ fun PlayerOverlay(
                                 highlighted = showStats,
                                 onClick = onToggleStats
                             )
+                            PlayerCustomIconButton(
+                                contentDescription = if (isZoomedFill) "Ajustar pantalla" else "Pantalla completa",
+                                highlighted = isZoomedFill,
+                                onClick = onToggleAspectRatio
+                            ) { tint ->
+                                Icon(
+                                    painter = painterResource(R.drawable.cd_ic_fullscreen),
+                                    contentDescription = "Pantalla completa",
+                                    tint = tint,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -840,8 +856,50 @@ private fun PlayerIconButton(
 }
 
 @Composable
+private fun PlayerCustomIconButton(
+    contentDescription: String,
+    isPrimary: Boolean = false,
+    highlighted: Boolean = false,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    iconContent: @Composable (tint: Color) -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    val bg = when {
+        focused -> AccentGold
+        highlighted -> AccentGold.copy(alpha = 0.28f)
+        isPrimary -> PlayerPineSurface.copy(alpha = 0.92f)
+        else -> PlayerForestDark.copy(alpha = 0.82f)
+    }
+    val tint = if (focused) PlayerForestDark else PlayerOffWhite
+
+    Box(
+        modifier = modifier
+            .size(if (isPrimary) 56.dp else 46.dp)
+            .clip(CircleShape)
+            .background(bg)
+            .border(
+                width = if (focused) 2.5.dp else if (isPrimary) 2.dp else 1.dp,
+                color = when {
+                    focused -> PlayerOffWhite
+                    isPrimary || highlighted -> AccentGold.copy(alpha = 0.85f)
+                    else -> PlayerMossBorder.copy(alpha = 0.75f)
+                },
+                shape = CircleShape
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        iconContent(tint)
+    }
+}
+
+@Composable
 private fun PlayerPillButton(
-    icon: ImageVector,
+    icon: ImageVector? = null,
+    drawableRes: Int? = null,
     label: String,
     highlighted: Boolean = false,
     modifier: Modifier = Modifier,
@@ -871,7 +929,11 @@ private fun PlayerPillButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        if (drawableRes != null) {
+            Icon(painter = painterResource(drawableRes), contentDescription = null, tint = fg, modifier = Modifier.size(19.dp))
+        } else if (icon != null) {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        }
         Text(
             text = label,
             color = fg,
