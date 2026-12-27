@@ -159,6 +159,14 @@ class PairingHttpServer(
                     sendRedirect(client, "/?msg=${enc("Escaneo iniciado en tu TV TCL")}")
                 }
 
+                method == "POST" && path == "/disconnect" -> {
+                    runBlocking {
+                        settingsStore.clearDriveAuth()
+                        authManager.invalidateMemoryCache()
+                    }
+                    sendRedirect(client, "/?msg=${enc("Google Drive desconectado. Ahora puedes volver a vincular tu cuenta.")}")
+                }
+
                 else -> {
                     sendHtml(client, "<h1>404</h1>", status = "404 Not Found")
                 }
@@ -291,9 +299,10 @@ class PairingHttpServer(
             <div class="card">
               <h2>3. Sincronizar Catálogo en la TV</h2>
               <p class="hint">Estado actual: <strong>${esc(scanState.statusText.ifBlank { "Listo para escanear" })}</strong></p>
-              <form method="POST" action="/scan">
+              <form method="POST" action="/scan" style="display:inline-block;margin-right:10px;">
                 <button class="btn secondary" type="submit">🔄 Escanear Google Drive ahora</button>
               </form>
+              ${if (settings.isDriveConnected) """<form method="POST" action="/disconnect" style="display:inline-block;"><button class="btn secondary" style="background:#3F161D;color:#FECACA;" type="submit">Desconectar Google Drive</button></form>""" else ""}
             </div>
           </div>
         </body>

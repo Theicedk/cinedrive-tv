@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -272,22 +274,23 @@ private fun TvNavigationRail(
 ) {
     Column(
         modifier = Modifier
-            .width(176.dp)
+            .width(156.dp)
             .fillMaxHeight()
             .background(Color(0xFF0E111A))
             .border(width = 1.dp, color = CineColors.BorderSubtle.copy(alpha = 0.45f))
-            .padding(horizontal = 14.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 10.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         // Brand Logo
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(30.dp)
+                    .size(28.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(CineColors.PlexGold),
                 contentAlignment = Alignment.Center
@@ -296,14 +299,14 @@ private fun TvNavigationRail(
                     Icons.Default.PlayArrow,
                     contentDescription = null,
                     tint = CineColors.BgObsidian,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Column {
                 Text(
                     text = "CineDrive",
                     color = Color.White,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
@@ -316,7 +319,7 @@ private fun TvNavigationRail(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(6.dp))
 
         NavTab.entries.forEach { tab ->
             NavRailItem(
@@ -360,7 +363,7 @@ private fun NavRailItem(
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {

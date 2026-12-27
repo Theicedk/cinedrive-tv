@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -40,6 +44,7 @@ import com.cinedrive.tv.data.server.QrCodeGenerator
 import com.cinedrive.tv.ui.components.TvActionButton
 import com.cinedrive.tv.ui.theme.CineColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
@@ -58,42 +63,43 @@ fun SettingsScreen(
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp, vertical = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(28.dp)
+            .padding(horizontal = 24.dp, vertical = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-        // Left Column: QR Code Wi-Fi Companion Setup Portal
+        // Left Column: QR Code Wi-Fi Companion Setup Portal (scrollable for phones)
         Column(
             modifier = Modifier
-                .width(300.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .width(235.dp)
+                .clip(RoundedCornerShape(16.dp))
                 .background(CineColors.SurfaceDark)
-                .border(1.dp, CineColors.PlexGold.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
-                .padding(24.dp),
+                .border(1.dp, CineColors.PlexGold.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = "PORTAL DE CONFIGURACIÓN",
                 color = CineColors.PlexGold,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.sp
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = "Configura Google Drive y TMDB desde tu celular o PC",
                 color = Color.White,
-                fontSize = 15.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
 
             if (qrBitmap != null) {
                 Box(
                     modifier = Modifier
-                        .size(210.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(156.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(Color.White)
-                        .padding(10.dp)
+                        .padding(8.dp)
                 ) {
                     Image(
                         bitmap = qrBitmap.asImageBitmap(),
@@ -103,19 +109,19 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = portalUrl,
                 color = CineColors.PlexGold,
-                fontSize = 15.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
-                text = "Abre esta dirección en cualquier navegador conectado al mismo Wi-Fi que tu TV TCL.",
+                text = "En este mismo celular abre: http://127.0.0.1:8765",
                 color = CineColors.TextSecondary,
-                fontSize = 12.sp,
-                lineHeight = 18.sp
+                fontSize = 11.sp,
+                lineHeight = 16.sp
             )
         }
 
@@ -165,7 +171,10 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         TvActionButton(
                             text = if (scanState.isScanning) "Escaneando..." else "Escanear biblioteca",
                             icon = Icons.Default.Refresh,
@@ -193,7 +202,10 @@ fun SettingsScreen(
                     }
                     Text(text = folderDesc, color = CineColors.TextSecondary, fontSize = 13.sp)
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         TvActionButton(
                             text = "Elegir carpetas en Drive",
                             icon = Icons.Default.Folder,
@@ -242,7 +254,10 @@ fun SettingsScreen(
                         1.25f to "Grande",
                         1.5f to "Extra Grande"
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         sizes.forEach { (scale, label) ->
                             val isSelected = kotlin.math.abs(settings.subtitleFontScale - scale) < 0.05f
                             TvActionButton(

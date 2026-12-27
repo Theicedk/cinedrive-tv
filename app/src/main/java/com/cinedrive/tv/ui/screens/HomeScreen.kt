@@ -3,6 +3,8 @@ package com.cinedrive.tv.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -305,18 +307,19 @@ private fun OnboardingConnectView(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(36.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .background(CineColors.SurfaceDark)
-                .border(1.dp, CineColors.BorderSubtle, RoundedCornerShape(22.dp))
-                .padding(36.dp),
+                .border(1.dp, CineColors.BorderSubtle, RoundedCornerShape(20.dp))
+                .padding(24.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(40.dp)
+            horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             Column(modifier = Modifier.weight(1.3f)) {
                 Text(
@@ -375,10 +378,10 @@ private fun OnboardingConnectView(
                 if (qrBitmap != null) {
                     Box(
                         modifier = Modifier
-                            .size(210.dp)
+                            .size(165.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.White)
-                            .padding(10.dp)
+                            .padding(8.dp)
                     ) {
                         Image(
                             bitmap = qrBitmap.asImageBitmap(),
