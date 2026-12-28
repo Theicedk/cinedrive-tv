@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Refresh
@@ -56,6 +57,7 @@ fun SettingsScreen(
     onOpenDriveBrowser: () -> Unit,
     onSelectBufferProfile: (BufferProfile) -> Unit,
     onSelectSubtitleScale: (Float) -> Unit,
+    onDirectGoogleLogin: () -> Unit,
     onDisconnectDrive: () -> Unit
 ) {
     val qrBitmap = remember(portalUrl) { QrCodeGenerator.generate(portalUrl, 440) }
@@ -175,13 +177,20 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        TvActionButton(
-                            text = if (scanState.isScanning) "Escaneando..." else "Escanear biblioteca",
-                            icon = Icons.Default.Refresh,
-                            primary = true,
-                            onClick = onTriggerScan
-                        )
-                        if (settings.isDriveConnected) {
+                        if (!settings.isDriveConnected) {
+                            TvActionButton(
+                                text = "Iniciar sesión con Google",
+                                icon = Icons.Default.CloudQueue,
+                                primary = true,
+                                onClick = onDirectGoogleLogin
+                            )
+                        } else {
+                            TvActionButton(
+                                text = if (scanState.isScanning) "Escaneando..." else "Escanear biblioteca",
+                                icon = Icons.Default.Refresh,
+                                primary = true,
+                                onClick = onTriggerScan
+                            )
                             TvActionButton(
                                 text = "Desconectar Drive",
                                 icon = Icons.Default.CloudOff,

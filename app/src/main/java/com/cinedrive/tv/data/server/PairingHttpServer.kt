@@ -86,6 +86,16 @@ class PairingHttpServer(
                     sendHtml(client, renderPortalHtml(msg, err, authUrl))
                 }
 
+                method == "GET" && path == "/go-google" -> {
+                    val settings = runBlocking { settingsStore.getSettings() }
+                    if (settings.clientId.isBlank()) {
+                        sendRedirect(client, "/?err=${enc("Falta configurar Google Client ID")}")
+                    } else {
+                        val authUrl = authManager.buildAuthorizationUrl(settings.clientId)
+                        sendRedirect(client, authUrl)
+                    }
+                }
+
                 method == "POST" && path == "/start-oauth" -> {
                     val clientId = formParams["client_id"].orEmpty().trim()
                     val clientSecret = formParams["client_secret"].orEmpty().trim()
@@ -94,7 +104,7 @@ class PairingHttpServer(
                     } else {
                         runBlocking { settingsStore.saveOAuthClient(clientId, clientSecret) }
                         val authUrl = authManager.buildAuthorizationUrl(clientId)
-                        sendRedirect(client, "/?authUrl=${enc(authUrl)}&msg=${enc("Paso 1 listo: abre el enlace de Google y pega el código abajo")}")
+                        sendRedirect(client, "/?authUrl=${enc(authUrl)}&msg=${enc("Enlace generado: abre Google y pega el enlace de vuelta abajo")}")
                     }
                 }
 
@@ -117,7 +127,10 @@ class PairingHttpServer(
 
                 method == "GET" && path == "/oauth/callback" -> {
                     val code = queryParams["code"].orEmpty()
-                    if (code.isBlank()) {
+                    val oauthError = queryParams["error"].orEmpty()
+                    if (oauthError.isNotBlank()) {
+                        sendRedirect(client, "/?err=${enc("Autorización cancelada o denegada: $oauthError")}")
+                    } else if (code.isBlank()) {
                         sendRedirect(client, "/?err=${enc("Google no devolvió un código válido")}")
                     } else {
                         val settings = runBlocking { settingsStore.getSettings() }
@@ -126,7 +139,7 @@ class PairingHttpServer(
                         }
                         if (result.isSuccess) {
                             scope.launch { libraryScanner.scanLibrary() }
-                            sendRedirect(client, "/?msg=${enc("¡Google Drive conectado! Ya puedes volver a tu TV TCL.")}")
+                            sendHtml(client, renderAutoReturnHtml())
                         } else {
                             sendRedirect(client, "/?err=${enc(result.exceptionOrNull()?.message ?: "Error OAuth")}")
                         }
@@ -210,6 +223,81 @@ class PairingHttpServer(
             """.trimIndent()
         } else ""
 
+        val hasPreconfiguredClient = settings.clientId.isNotBlank()
+
+        val simpleConnectSection = if (hasPreconfiguredClient) {
+            """
+            <div class="card">
+              <h2>1. Iniciar sesión con Google Drive</h2>
+              <p class="hint">
+                CineDrive ya viene preconfigurado con Google Drive y carátulas TMDB en español.<br>
+                <strong>Paso 1:</strong> Toca el botón para iniciar sesión con tu cuenta de Google:
+              </p>
+              <a class="btn primary" href="/go-google" target="_blank" rel="noopener">Iniciar sesión con Google ↗</a>
+
+              <div class="callout">
+                <p style="margin:0 0 8px;"><strong>Paso 2 (solo si configuras la TV desde otro celular/PC):</strong></p>
+                <p class="hint" style="margin:0 0 10px;">Al aceptar en Google, si tu navegador dice "No se puede acceder a <code>127.0.0.1:8765</code>", copia esa dirección de arriba y toca <strong>Pegar y conectar</strong>:</p>
+                <form id="completeForm" method="POST" action="/complete-oauth">
+                  <input type="hidden" name="client_id" value="${esc(settings.clientId)}">
+                  <input type="hidden" name="client_secret" value="${esc(settings.clientSecret)}">
+                  <input id="authCodeInput" type="text" name="auth_code" placeholder="http://127.0.0.1:8765/oauth/callback?code=..." required>
+                  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+                    <button class="btn primary" type="button" onclick="pasteAndSubmit()">📋 Pegar y conectar</button>
+                    <button class="btn secondary" type="submit">Completar vinculación</button>
+                  </div>
+                </form>
+              </div>
+
+              <details>
+                <summary>Configuración avanzada (OAuth, TMDB o Refresh Token personalizado)</summary>
+                <form method="POST" action="/start-oauth" style="margin-top:10px;">
+                  <label>Google Client ID</label>
+                  <input type="text" name="client_id" value="${esc(settings.clientId)}" required>
+                  <label>Google Client Secret</label>
+                  <input type="text" name="client_secret" value="${esc(settings.clientSecret)}">
+                  <button class="btn secondary" type="submit">Guardar y generar enlace</button>
+                </form>
+                $authLinkBox
+                <form method="POST" action="/connect-refresh" style="margin-top:14px;">
+                  <label>Refresh Token directo (rclone / OAuth Playground)</label>
+                  <input type="hidden" name="client_id" value="${esc(settings.clientId)}">
+                  <input type="hidden" name="client_secret" value="${esc(settings.clientSecret)}">
+                  <input type="text" name="refresh_token" placeholder="1//0..." required>
+                  <button class="btn secondary" type="submit">Conectar con Refresh Token</button>
+                </form>
+                <form method="POST" action="/save-tmdb" style="margin-top:14px;">
+                  <label>TMDB API Key (ya configurada ✓)</label>
+                  <input type="text" name="tmdb_key" value="${esc(settings.tmdbApiKey)}">
+                  <button class="btn secondary" type="submit">Actualizar clave TMDB</button>
+                </form>
+              </details>
+            </div>
+            """.trimIndent()
+        } else {
+            """
+            <div class="card">
+              <h2>1. Conectar Google Drive</h2>
+              <form method="POST" action="/start-oauth">
+                <label>Google Client ID</label>
+                <input type="text" name="client_id" value="${esc(settings.clientId)}" placeholder="123456789-xxxx.apps.googleusercontent.com" required>
+                <label>Google Client Secret</label>
+                <input type="text" name="client_secret" value="${esc(settings.clientSecret)}" placeholder="GOCSPX-...">
+                <button class="btn primary" type="submit">Generar enlace de autorización</button>
+              </form>
+              $authLinkBox
+            </div>
+            <div class="card">
+              <h2>2. Carátulas y Sinopsis (TMDB)</h2>
+              <form method="POST" action="/save-tmdb">
+                <label>TMDB API Key (v3) o Token (v4)</label>
+                <input type="text" name="tmdb_key" value="${esc(settings.tmdbApiKey)}">
+                <button class="btn primary" type="submit">Guardar clave TMDB</button>
+              </form>
+            </div>
+            """.trimIndent()
+        }
+
         return """
         <!DOCTYPE html>
         <html lang="es">
@@ -228,7 +316,7 @@ class PairingHttpServer(
             label { display:block; font-size:13px; color:#A3B8AA; margin:10px 0 5px; }
             input[type=text], input[type=password] { width:100%; padding:12px; border-radius:10px; border:1px solid #456247; background:#131E18; color:#E2EAE4; font-size:15px; }
             input:focus { outline:none; border-color:#D4653B; }
-            .btn { display:inline-block; margin-top:12px; padding:12px 18px; border-radius:10px; border:none; font-size:15px; font-weight:600; cursor:pointer; text-decoration:none; text-align:center; }
+            .btn { display:inline-block; margin-top:10px; padding:12px 18px; border-radius:10px; border:none; font-size:15px; font-weight:700; cursor:pointer; text-decoration:none; text-align:center; }
             .btn.primary { background:#D4653B; color:#121B15; }
             .btn.secondary { background:#273E30; color:#E2EAE4; border:1px solid #456247; }
             .badge { display:inline-block; padding:4px 10px; border-radius:99px; font-size:12px; font-weight:600; }
@@ -239,11 +327,27 @@ class PairingHttpServer(
             .alert.ok { background:#1B3826; border:1px solid #5CB874; color:#D1F5DC; }
             .alert.err { background:#3D1E1E; border:1px solid #E05A5A; color:#FECACA; }
             .hint { font-size:13px; color:#A3B8AA; line-height:1.5; }
-            .callout { background:#131E18; border:1px solid #D4653B; border-radius:12px; padding:14px; margin-top:14px; }
+            .callout { background:#131E18; border:1px solid #D4653B; border-radius:12px; padding:14px; margin-top:16px; }
             details { margin-top:14px; }
             summary { cursor:pointer; color:#D4653B; font-size:14px; font-weight:600; }
             code { background:#121B15; padding:2px 6px; border-radius:5px; font-size:12px; color:#E67A50; }
           </style>
+          <script>
+            async function pasteAndSubmit() {
+              var input = document.getElementById('authCodeInput');
+              if (navigator.clipboard && navigator.clipboard.readText) {
+                try {
+                  var txt = await navigator.clipboard.readText();
+                  if (txt && txt.trim()) {
+                    input.value = txt.trim();
+                    document.getElementById('completeForm').submit();
+                    return;
+                  }
+                } catch (e) {}
+              }
+              input.focus();
+            }
+          </script>
         </head>
         <body>
           <div class="wrap">
@@ -252,52 +356,9 @@ class PairingHttpServer(
               <div>$driveStatus &nbsp; $tmdbStatus</div>
             </div>
             $bannerHtml
-
+            $simpleConnectSection
             <div class="card">
-              <h2>1. Conectar Google Drive</h2>
-              <p class="hint">
-                Crea credenciales OAuth gratuitas en <strong>console.cloud.google.com</strong>:<br>
-                1) Activa <strong>Google Drive API</strong>.<br>
-                2) En <em>Pantalla de consentimiento OAuth</em> agrega tu correo en <em>Usuarios de prueba</em>.<br>
-                3) En <em>Credenciales → Crear ID de cliente OAuth → App de escritorio (Desktop app)</em> y pega aquí tu Client ID y Client Secret:
-              </p>
-              <form method="POST" action="/start-oauth">
-                <label>Google Client ID</label>
-                <input type="text" name="client_id" value="${esc(settings.clientId)}" placeholder="123456789-xxxx.apps.googleusercontent.com" required>
-                <label>Google Client Secret</label>
-                <input type="text" name="client_secret" value="${esc(settings.clientSecret)}" placeholder="GOCSPX-...">
-                <button class="btn primary" type="submit">Generar enlace de autorización</button>
-              </form>
-              $authLinkBox
-
-              <details>
-                <summary>Opción rápida: pegar Refresh Token directo (rclone / OAuth Playground)</summary>
-                <form method="POST" action="/connect-refresh">
-                  <label>Client ID</label>
-                  <input type="text" name="client_id" value="${esc(settings.clientId)}" required>
-                  <label>Client Secret</label>
-                  <input type="text" name="client_secret" value="${esc(settings.clientSecret)}">
-                  <label>Refresh Token</label>
-                  <input type="text" name="refresh_token" placeholder="1//0..." required>
-                  <button class="btn secondary" type="submit">Guardar y conectar</button>
-                </form>
-              </details>
-            </div>
-
-            <div class="card">
-              <h2>2. Carátulas y Sinopsis (TMDB · Opcional)</h2>
-              <p class="hint">
-                Obtén tu clave gratis en <strong>themoviedb.org/settings/api</strong> para descargar pósters 4K, fondos, sinopsis y capítulos en español automáticamente.
-              </p>
-              <form method="POST" action="/save-tmdb">
-                <label>TMDB API Key (v3) o Token de lectura (v4)</label>
-                <input type="text" name="tmdb_key" value="${esc(settings.tmdbApiKey)}" placeholder="Pega tu clave de TMDB aquí">
-                <button class="btn primary" type="submit">Guardar clave TMDB</button>
-              </form>
-            </div>
-
-            <div class="card">
-              <h2>3. Sincronizar Catálogo en la TV</h2>
+              <h2>Sincronizar Catálogo en la TV</h2>
               <p class="hint">Estado actual: <strong>${esc(scanState.statusText.ifBlank { "Listo para escanear" })}</strong></p>
               <form method="POST" action="/scan" style="display:inline-block;margin-right:10px;">
                 <button class="btn secondary" type="submit">🔄 Escanear Google Drive ahora</button>
@@ -309,6 +370,34 @@ class PairingHttpServer(
         </html>
         """.trimIndent()
     }
+
+    private fun renderAutoReturnHtml(): String = """
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>¡Conectado! · CineDrive TV</title>
+          <style>
+            body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#121B15; color:#E2EAE4; text-align:center; }
+            .box { max-width:460px; background:#1B2B21; border:1.5px solid #456247; border-radius:16px; padding:32px; }
+            h1 { color:#5CB874; margin:0 0 12px; font-size:26px; }
+            p { color:#A3B8AA; font-size:15px; line-height:1.5; }
+            a.btn { display:inline-block; margin-top:18px; padding:14px 24px; border-radius:10px; background:#D4653B; color:#121B15; font-weight:800; text-decoration:none; font-size:16px; }
+          </style>
+          <script>
+            setTimeout(function() { window.location.href = "cinedrive://oauth-done"; }, 500);
+          </script>
+        </head>
+        <body>
+          <div class="box">
+            <h1>✓ ¡Google Drive conectado!</h1>
+            <p>Tu cuenta quedó vinculada automáticamente y CineDrive ya está escaneando tus películas y series 4K.</p>
+            <a class="btn" href="cinedrive://oauth-done">Volver a CineDrive TV</a>
+          </div>
+        </body>
+        </html>
+    """.trimIndent()
 
     private fun readHttpRequest(input: BufferedInputStream): Triple<String, String, String>? {
         val headerBuf = ByteArrayOutputStream()

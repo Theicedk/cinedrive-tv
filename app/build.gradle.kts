@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,6 +7,14 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
 }
+
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun localProp(key: String): String =
+    localProps.getProperty(key, "").replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "com.cinedrive.tv"
@@ -14,8 +24,12 @@ android {
         applicationId = "com.cinedrive.tv"
         minSdk = 24
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.5.1"
+        versionCode = 8
+        versionName = "2.0.0"
+
+        buildConfigField("String", "DEFAULT_GOOGLE_CLIENT_ID", "\"${localProp("cinedrive.google.client_id")}\"")
+        buildConfigField("String", "DEFAULT_GOOGLE_CLIENT_SECRET", "\"${localProp("cinedrive.google.client_secret")}\"")
+        buildConfigField("String", "DEFAULT_TMDB_API_KEY", "\"${localProp("cinedrive.tmdb.api_key")}\"")
 
         vectorDrawables {
             useSupportLibrary = true

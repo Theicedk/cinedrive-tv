@@ -1,6 +1,7 @@
 package com.cinedrive.tv.data.prefs
 
 import android.content.Context
+import com.cinedrive.tv.BuildConfig
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -31,13 +32,13 @@ enum class BufferProfile(val label: String, val description: String, val minBuff
 }
 
 data class AppSettings(
-    val clientId: String = "",
-    val clientSecret: String = "",
+    val clientId: String = BuildConfig.DEFAULT_GOOGLE_CLIENT_ID,
+    val clientSecret: String = BuildConfig.DEFAULT_GOOGLE_CLIENT_SECRET,
     val accessToken: String = "",
     val refreshToken: String = "",
     val tokenExpiryMs: Long = 0L,
     val accountEmail: String = "",
-    val tmdbApiKey: String = "",
+    val tmdbApiKey: String = BuildConfig.DEFAULT_TMDB_API_KEY,
     val selectedFolders: List<DriveFolderConfig> = emptyList(),
     val bufferProfile: BufferProfile = BufferProfile.HIGH_4K,
     val subtitleFontScale: Float = 1.0f,
@@ -76,13 +77,13 @@ class AppSettingsStore(private val context: Context) {
         val profile = runCatching { BufferProfile.valueOf(profileName) }.getOrDefault(BufferProfile.HIGH_4K)
 
         AppSettings(
-            clientId = prefs[Keys.CLIENT_ID].orEmpty(),
-            clientSecret = prefs[Keys.CLIENT_SECRET].orEmpty(),
+            clientId = prefs[Keys.CLIENT_ID].orEmpty().ifBlank { BuildConfig.DEFAULT_GOOGLE_CLIENT_ID },
+            clientSecret = prefs[Keys.CLIENT_SECRET].orEmpty().ifBlank { BuildConfig.DEFAULT_GOOGLE_CLIENT_SECRET },
             accessToken = prefs[Keys.ACCESS_TOKEN].orEmpty(),
             refreshToken = prefs[Keys.REFRESH_TOKEN].orEmpty(),
             tokenExpiryMs = prefs[Keys.TOKEN_EXPIRY_MS] ?: 0L,
             accountEmail = prefs[Keys.ACCOUNT_EMAIL].orEmpty(),
-            tmdbApiKey = prefs[Keys.TMDB_API_KEY].orEmpty(),
+            tmdbApiKey = prefs[Keys.TMDB_API_KEY].orEmpty().ifBlank { BuildConfig.DEFAULT_TMDB_API_KEY },
             selectedFolders = folders,
             bufferProfile = profile,
             subtitleFontScale = prefs[Keys.SUBTITLE_FONT_SCALE] ?: 1.0f,

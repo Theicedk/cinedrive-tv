@@ -112,7 +112,8 @@ fun HomeScreen(
     onTriggerScan: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDriveBrowser: () -> Unit,
-    onOpenSearch: () -> Unit
+    onOpenSearch: () -> Unit,
+    onDirectGoogleLogin: () -> Unit
 ) {
     val seriesList = remember(episodes) { groupEpisodesBySeries(episodes) }
 
@@ -120,6 +121,7 @@ fun HomeScreen(
     if (!settings.isDriveConnected) {
         OnboardingConnectView(
             portalUrl = portalUrl,
+            onDirectGoogleLogin = onDirectGoogleLogin,
             onOpenSettings = onOpenSettings
         )
         return
@@ -473,6 +475,7 @@ fun ScanBanner(scanState: ScanProgressState) {
 @Composable
 private fun OnboardingConnectView(
     portalUrl: String,
+    onDirectGoogleLogin: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val qrBitmap = remember(portalUrl) { QrCodeGenerator.generate(portalUrl, 440) }
@@ -525,25 +528,32 @@ private fun OnboardingConnectView(
                 )
                 Spacer(Modifier.height(22.dp))
                 Text(
-                    text = "Configuración rápida en 30 segundos (sin escribir con el control):",
+                    text = "Acceso listo en 1 clic (Google Drive y carátulas TMDB ya preconfigurados):",
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "1. Escanea el código QR con tu celular (o abre la dirección en tu PC).\n2. Conecta tu Google Drive y opcionalmente tu clave gratuita de TMDB.\n3. Tu catálogo 4K aparecerá automáticamente aquí.",
+                    text = "• Automático en este dispositivo: toca \"Iniciar sesión con Google\" y volverás solo a la app.\n• Desde tu celular hacia la TV: escanea el código QR y autoriza tu cuenta.",
                     color = CineColors.TextSecondary,
                     fontSize = 14.sp,
                     lineHeight = 22.sp
                 )
-                Spacer(Modifier.height(24.dp))
-                TvActionButton(
-                    text = "Ir a Ajustes",
-                    icon = Icons.Default.Settings,
-                    primary = true,
-                    onClick = onOpenSettings
-                )
+                Spacer(Modifier.height(22.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TvActionButton(
+                        text = "Iniciar sesión con Google",
+                        icon = Icons.Default.CloudQueue,
+                        primary = true,
+                        onClick = onDirectGoogleLogin
+                    )
+                    TvActionButton(
+                        text = "Ajustes",
+                        icon = Icons.Default.Settings,
+                        onClick = onOpenSettings
+                    )
+                }
             }
 
             Column(

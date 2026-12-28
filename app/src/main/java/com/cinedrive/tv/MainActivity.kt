@@ -1,7 +1,11 @@
 package com.cinedrive.tv
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -98,6 +102,23 @@ class MainActivity : ComponentActivity() {
                 CineDriveMainScreen(
                     app = app,
                     portalUrl = portalUrl,
+                    onDirectGoogleLogin = { clientId ->
+                        if (clientId.isBlank()) {
+                            Toast.makeText(this, "Escanea el código QR para configurar Google Client ID", Toast.LENGTH_LONG).show()
+                        } else {
+                            app.pairingServer.start()
+                            val authUrl = app.authManager.buildAuthorizationUrl(clientId)
+                            try {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
+                            } catch (e: ActivityNotFoundException) {
+                                Toast.makeText(
+                                    this,
+                                    "Esta TV no tiene navegador web. Escanea el código QR con tu celular.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    },
                     onLaunchPlayer = { item, fromBeginning ->
                         startActivity(PlayerActivity.createIntent(this, item, fromBeginning))
                     },
@@ -146,6 +167,7 @@ class MainActivity : ComponentActivity() {
 private fun CineDriveMainScreen(
     app: CineDriveApp,
     portalUrl: String,
+    onDirectGoogleLogin: (String) -> Unit,
     onLaunchPlayer: (MediaItemEntity, Boolean) -> Unit,
     onLaunchDirectFile: (com.cinedrive.tv.data.drive.DriveFileDto, List<com.cinedrive.tv.data.drive.ExternalSubtitleRef>) -> Unit
 ) {
@@ -244,7 +266,8 @@ private fun CineDriveMainScreen(
                             onTriggerScan = { scope.launch { app.libraryScanner.scanLibrary() } },
                             onOpenSettings = { activeTab = NavTab.SETTINGS },
                             onOpenDriveBrowser = { activeTab = NavTab.DRIVE },
-                            onOpenSearch = { activeTab = NavTab.SEARCH }
+                            onOpenSearch = { activeTab = NavTab.SEARCH },
+                            onDirectGoogleLogin = { onDirectGoogleLogin(settings.clientId) }
                         )
 
                         NavTab.MOVIES -> MoviesScreen(
@@ -288,6 +311,7 @@ private fun CineDriveMainScreen(
                             onSelectSubtitleScale = { scale ->
                                 scope.launch { app.settingsStore.saveSubtitleFontScale(scale) }
                             },
+                            onDirectGoogleLogin = { onDirectGoogleLogin(settings.clientId) },
                             onDisconnectDrive = {
                                 scope.launch {
                                     app.settingsStore.clearDriveAuth()
