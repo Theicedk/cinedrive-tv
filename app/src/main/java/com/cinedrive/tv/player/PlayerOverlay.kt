@@ -3,6 +3,7 @@ package com.cinedrive.tv.player
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,8 +56,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -644,11 +649,11 @@ private fun InteractiveSeekBar(
 
         Spacer(Modifier.height(8.dp))
 
-        // Focusable + Touch-draggable timeline track
-        BoxWithConstraints(
+        // Focusable + Touch-draggable timeline track (single-coordinate Canvas for pixel-perfect thumb alignment)
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(34.dp)
+                .height(36.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(if (focused) AccentGold.copy(alpha = 0.14f) else Color.Transparent)
                 .border(
@@ -697,9 +702,11 @@ private fun InteractiveSeekBar(
                 }
                 .focusable()
                 .pointerInput(durationMs) {
+                    val padPx = 14.dp.toPx()
                     detectTapGestures { offset ->
-                        if (durationMs > 0L && size.width > 0) {
-                            val fraction = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                        val usable = (size.width - padPx * 2f).coerceAtLeast(1f)
+                        if (durationMs > 0L) {
+                            val fraction = ((offset.x - padPx) / usable).coerceIn(0f, 1f)
                             val target = (fraction * durationMs).toLong()
                             scrubPreviewMs = null
                             onSeekTo(target)
@@ -708,19 +715,22 @@ private fun InteractiveSeekBar(
                     }
                 }
                 .pointerInput(durationMs) {
+                    val padPx = 14.dp.toPx()
                     detectHorizontalDragGestures(
                         onDragStart = { offset ->
-                            if (durationMs > 0L && size.width > 0) {
+                            val usable = (size.width - padPx * 2f).coerceAtLeast(1f)
+                            if (durationMs > 0L) {
                                 isTouchDragging = true
-                                val fraction = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                val fraction = ((offset.x - padPx) / usable).coerceIn(0f, 1f)
                                 scrubPreviewMs = (fraction * durationMs).toLong()
                                 onInteraction()
                             }
                         },
                         onHorizontalDrag = { change, _ ->
-                            if (durationMs > 0L && size.width > 0) {
+                            val usable = (size.width - padPx * 2f).coerceAtLeast(1f)
+                            if (durationMs > 0L) {
                                 change.consume()
-                                val fraction = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                val fraction = ((change.position.x - padPx) / usable).coerceIn(0f, 1f)
                                 scrubPreviewMs = (fraction * durationMs).toLong()
                                 onInteraction()
                             }
@@ -736,56 +746,64 @@ private fun InteractiveSeekBar(
                             scrubPreviewMs = null
                         }
                     )
-                }
-                .padding(horizontal = 10.dp),
-            contentAlignment = Alignment.CenterStart
+                },
+            contentAlignment = Alignment.Center
         ) {
-            val density = LocalDensity.current
-            val trackHeight = if (focused || isTouchDragging) 11.dp else 7.dp
-            val thumbSize = if (focused || isTouchDragging) 22.dp else 14.dp
-            val trackWidthPx = with(density) { (maxWidth - 20.dp).toPx().coerceAtLeast(1f) }
-            val thumbSizePx = with(density) { thumbSize.toPx() }
-            val thumbOffsetX = ((progress * trackWidthPx) - (thumbSizePx / 2f))
-                .coerceIn(0f, (trackWidthPx - thumbSizePx).coerceAtLeast(0f))
-                .roundToInt()
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val padX = 14.dp.toPx()
+                val usableWidth = (size.width - padX * 2f).coerceAtLeast(1f)
+                val centerY = size.height / 2f
+                val trackHeightPx = (if (focused || isTouchDragging) 10.dp else 6.dp).toPx()
+                val trackTop = centerY - trackHeightPx / 2f
+                val radius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
 
-            // Background rail
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(trackHeight)
-                    .clip(RoundedCornerShape(trackHeight / 2))
-                    .background(Color.White.copy(alpha = 0.24f))
-            ) {
-                // Buffered bar
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(bufferedProgress)
-                        .height(trackHeight)
-                        .background(Color.White.copy(alpha = 0.36f))
+                val thumbX = padX + progress * usableWidth
+                val bufferedWidth = (bufferedProgress * usableWidth).coerceIn(0f, usableWidth)
+                val activeWidth = (progress * usableWidth).coerceIn(0f, usableWidth)
+
+                // Background track
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.24f),
+                    topLeft = Offset(padX, trackTop),
+                    size = Size(usableWidth, trackHeightPx),
+                    cornerRadius = radius
                 )
-                // Active progress bar
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progress)
-                        .height(trackHeight)
-                        .background(AccentGold)
+
+                // Buffered track
+                if (bufferedWidth > 0f) {
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.36f),
+                        topLeft = Offset(padX, trackTop),
+                        size = Size(bufferedWidth, trackHeightPx),
+                        cornerRadius = radius
+                    )
+                }
+
+                // Active terracotta progress bar ending EXACTLY at thumbX
+                if (activeWidth > 0f) {
+                    drawRoundRect(
+                        color = AccentGold,
+                        topLeft = Offset(padX, trackTop),
+                        size = Size(activeWidth, trackHeightPx),
+                        cornerRadius = radius
+                    )
+                }
+
+                // Thumb circle centered EXACTLY at thumbX
+                val thumbRadius = (if (focused || isTouchDragging) 11.dp else 7.5.dp).toPx()
+                val strokeW = (if (focused || isTouchDragging) 3.dp else 1.5.dp).toPx()
+                drawCircle(
+                    color = if (focused || isTouchDragging) PlayerOffWhite else AccentGold,
+                    radius = thumbRadius,
+                    center = Offset(thumbX, centerY)
+                )
+                drawCircle(
+                    color = if (focused || isTouchDragging) AccentGold else PlayerOffWhite,
+                    radius = thumbRadius,
+                    center = Offset(thumbX, centerY),
+                    style = Stroke(width = strokeW)
                 )
             }
-
-            // Draggable / Focusable Thumb Circle
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(thumbOffsetX, 0) }
-                    .size(thumbSize)
-                    .clip(CircleShape)
-                    .background(if (focused || isTouchDragging) Color.White else AccentGold)
-                    .border(
-                        width = if (focused || isTouchDragging) 3.dp else 1.5.dp,
-                        color = if (focused || isTouchDragging) AccentGold else Color.White,
-                        shape = CircleShape
-                    )
-            )
         }
     }
 }

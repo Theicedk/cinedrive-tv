@@ -105,7 +105,8 @@ class PlayerActivity : ComponentActivity() {
 
     private val app by lazy { application as CineDriveApp }
 
-    private var player: ExoPlayer? = null
+    private var player by mutableStateOf<ExoPlayer?>(null)
+    private var playerViewRef: PlayerView? = null
     private var trackSelector: DefaultTrackSelector? = null
 
     private var currentFileId by mutableStateOf("")
@@ -208,6 +209,7 @@ class PlayerActivity : ComponentActivity() {
                             PlayerView(ctx).apply {
                                 useController = false
                                 keepScreenOn = true
+                                setKeepContentOnPlayerReset(false)
                                 setBackgroundColor(AndroidColor.BLACK)
                                 subtitleView?.apply {
                                     setStyle(
@@ -223,9 +225,11 @@ class PlayerActivity : ComponentActivity() {
                                     setFractionalTextSize(0.0533f * subtitleFontScale)
                                 }
                                 this.player = this@PlayerActivity.player
+                                playerViewRef = this
                             }
                         },
                         update = { view ->
+                            playerViewRef = view
                             if (view.player !== player) {
                                 view.player = player
                             }
@@ -388,6 +392,7 @@ class PlayerActivity : ComponentActivity() {
         exo.prepare()
         exo.playWhenReady = true
         player = exo
+        playerViewRef?.player = exo
     }
 
     private fun buildDriveMediaItem(fileId: String, subsJson: String): MediaItem {
@@ -552,13 +557,34 @@ class PlayerActivity : ComponentActivity() {
         currentSubsJson = next.externalSubtitlesJson
         positionMs = 0L
         durationMs = 0L
+        bufferedMs = 0L
+        audioTracks = emptyList()
+        subtitleTracks = emptyList()
         errorMessage = null
+        isBuffering = true
+        activeModal = ActivePlayerModal.NONE
 
-        lifecycleScope.launch {
-            val settings = app.settingsStore.getSettings()
-            resolveNextEpisode(next.driveFileId)
-            initializePlayer(settings.bufferProfile, 0L)
+        resolveNextEpisode(next.driveFileId)
+
+        // Reuse the existing attached ExoPlayer + video Surface so the frame NEVER freezes
+        val existingExo = player
+        if (existingExo != null) {
+            existingExo.stop()
+            existingExo.clearMediaItems()
+            existingExo.setMediaItem(buildDriveMediaItem(next.driveFileId, next.externalSubtitlesJson))
+            existingExo.seekTo(0L)
+            existingExo.playbackParameters = PlaybackParameters(playbackSpeed)
+            existingExo.prepare()
+            existingExo.playWhenReady = true
+            playerViewRef?.player = existingExo
+        } else {
+            lifecycleScope.launch {
+                val settings = app.settingsStore.getSettings()
+                initializePlayer(settings.bufferProfile, 0L)
+            }
         }
+        showControls = true
+        touchInteraction()
     }
 
     private fun togglePlayPause() {
@@ -731,6 +757,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun releasePlayer() {
+        playerViewRef?.player = null
         player?.release()
         player = null
     }
